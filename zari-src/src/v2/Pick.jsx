@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { wheelStepper } from './wheel.js'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { wheelStepper, spring } from './wheel.js'
 import { findCat, search } from '../search.js'
 import { loadCats, loadCmp } from '../report.js'
 import { PRESETS, pp } from './data.js'
@@ -72,11 +72,26 @@ export default function Pick({ open, picked, gone, active, what, onKind, onPlace
   const pick = j => { const w = list[j]; if (w) onKind({ ...w, n: nOf(w) }) }
   const step1 = active && !open
   const ws = useRef(null); ws.current ||= wheelStepper(200)
+  const [fast, setFast] = useState(false), lastStep = useRef(0), fastT = useRef(0)
+  useEffect(() => () => clearTimeout(fastT.current), [])
   const wheel = e => {
     if (!step1) return
     const d = ws.current(e)
-    if (d) setCur(v => Math.max(0, Math.min(list.length - 1, v + d)))
+    if (!d) return
+    const now = performance.now()
+    if (now - lastStep.current < 400) setFast(true)
+    lastStep.current = now
+    clearTimeout(fastT.current); fastT.current = setTimeout(() => setFast(false), 500)
+    setCur(v => Math.max(0, Math.min(list.length - 1, v + d)))
   }
+  // 사진 줄과 업종 부채는 스프링으로 따라간다(빠르게 여러 칸 넘겨도 멈칫하지 않음)
+  const colRef = useRef(null), fanRef = useRef(null), sp = useRef(null)
+  sp.current ||= spring(x => {
+    if (colRef.current) colRef.current.style.transform = 'translateY(' + -x * GAP + 'px)'
+    if (fanRef.current) fanRef.current.style.transform = 'rotate(' + -x * FA + 'deg)'
+  })
+  useLayoutEffect(() => { sp.current.set(k) }, [k])
+  useEffect(() => () => sp.current.stop(), [])
   const inp = useRef(null)
   useEffect(() => {
     if (!step1) return
@@ -109,8 +124,8 @@ export default function Pick({ open, picked, gone, active, what, onKind, onPlace
   const spot = (s, el) => { setHv(-1); onPlace(s, el, s.img) }
   const hover = i => ({ onMouseEnter: () => setHv(i), onMouseLeave: () => setHv(-1) })
   return (
-    <div className={'pk-in' + (open ? ' s2' : '') + (gone ? ' gone' : '')} onWheel={wheel}>
-      <div className="pk-col" style={{ transform: 'translateY(' + -k * GAP + 'px)' }}>
+    <div className={'pk-in' + (open ? ' s2' : '') + (gone ? ' gone' : '') + (fast ? ' fast' : '')} onWheel={wheel}>
+      <div className="pk-col" ref={colRef}>
         {list.map((c, j) => (
           <div key={c.cat + j} className={'pk-kc' + (j === k ? ' on' : '')} style={{ top: 150 + j * GAP, '--dd': Math.abs(j - k) }}>
             <div className="pk-rg"><Ring n={nOf(c)} /></div>
@@ -119,7 +134,7 @@ export default function Pick({ open, picked, gone, active, what, onKind, onPlace
           </div>
         ))}
       </div>
-      <ul className="pk-fan" style={{ transform: 'rotate(' + -k * FA + 'deg)' }} role="listbox" aria-label="업종">
+      <ul className="pk-fan" ref={fanRef} role="listbox" aria-label="업종">
         {list.map((c, j) => {
           const d = Math.abs(j - k)
           return (

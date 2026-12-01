@@ -235,12 +235,14 @@ export default function V2() {
           </div>
           <div className="isl-more">
             <div>
+              <div className="isl-card">
               <div className="isl-crumb">
                 <button onClick={() => run(1)}><i style={{ backgroundImage: what.img ? 'url(' + what.img + ')' : undefined }} /><b>{what.t}</b></button>
                 <span>›</span>
                 <button onClick={() => run(2)}><i style={{ backgroundImage: spot.img ? 'url(' + spot.img + ')' : undefined }} /><b>{spot.label}</b></button>
               </div>
               <div className="isl-acts" ref={setActs} />
+              </div>
             </div>
           </div>
         </nav>

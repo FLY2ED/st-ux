@@ -151,11 +151,18 @@ export default function Read(ctx) {
   const atEnd = i === P.length - 1 && i >= P0.length && !!onHome
   // 한 번 굴리면 한 문장, 빠르게 이어 굴리면 굴린 만큼 여러 문장 넘긴다(글이 다 나타나길 기다리지 않음)
   const ws = useRef(null); ws.current ||= wheelStepper(260, 140)
+  // 이어서 빠르게 넘기는 동안은 문장 이동·글자 또렷해짐을 짧게 해 겹쳐 보이지 않게 한다
+  const [fast, setFast] = useState(false), lastStep = useRef(0), fastT = useRef(0)
+  useEffect(() => () => clearTimeout(fastT.current), [])
   const wheel = e => {
     if (pin) return
     const d = ws.current(e)
     if (!d) return
     if (atEnd && d > 0) { const now = performance.now(); if (now - lock.current > 700) { lock.current = now; onNudge?.() } return }
+    const now = performance.now()
+    if (now - lastStep.current < 450) setFast(true)
+    lastStep.current = now
+    clearTimeout(fastT.current); fastT.current = setTimeout(() => setFast(false), 600)
     go(i + d)
   }
   // 넓게 보기: 지도 칸이 화면만큼 커진 뒤(켤 때 바로, 끌 때 원이 다 줄어든 뒤) 지도 크기를 다시 잰다
@@ -185,14 +192,17 @@ export default function Read(ctx) {
     const from = P[prev.current], to = P[i]
     prev.current = i
     const host = br.current
-    live.current.forEach(f => f()); live.current = []
+    // 빠르게 넘겨 앞 그림으로 날던 점이 남아 있으면, 그 점들이 지금 있는 자리에서 바로 다음 그림으로 이어 날아간다
+    const hr = host?.getBoundingClientRect(), box = hr && { left: hr.left, top: hr.top, k: hr.width / host.offsetWidth || 1 }
+    const flying = box ? live.current.filter(f => f.d.isConnected).map(f => { const r = f.d.getBoundingClientRect(), cs = getComputedStyle(f.d); return { x: (r.left + r.width / 2 - box.left) / box.k, y: (r.top + r.height / 2 - box.top) / box.k, s: r.width / box.k, c: cs.backgroundColor, o: +cs.opacity } }).filter(p => p.o > .05 && p.s > 0) : []
+    live.current.forEach(f => f.stop()); live.current = []
     if (!host || hidden || !to?.vis || from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const hr = host.getBoundingClientRect(), box = { left: hr.left, top: hr.top, k: hr.width / host.offsetWidth || 1 }
     const root = host.parentNode
     const tgt = dotsIn(root.querySelector('.pv-' + to.vis), box)
     if (!tgt.length) return
-    const lens = !from?.vis
-    let src = lens ? [] : dotsIn(root.querySelector('.pv-' + from.vis), box)
+    const chain = flying.length > 0
+    const lens = !from?.vis && !chain
+    let src = chain ? flying : lens ? [] : dotsIn(root.querySelector('.pv-' + from.vis), box)
     // 원 지도에서 올 때는 원 안 곳곳에서 점이 많이 일어나 그림 자리로 모인다
     if (!src.length) src = lensDots(root.querySelector('.lens'), box, Math.max(56, tgt.length))
     // 왼쪽 점은 왼쪽으로, 오른쪽 점은 오른쪽으로 가도록 가로 순서끼리 짝짓는다
@@ -208,17 +218,19 @@ export default function Read(ctx) {
       d.style.cssText = 'left:' + (t.x - t.s / 2) + 'px;top:' + (t.y - t.s / 2) + 'px;width:' + t.s + 'px;height:' + t.s + 'px;background:' + t.c + (t.sh ? ';box-shadow:' + t.sh : '')
       host.appendChild(d)
       const k = s.s / t.s || 1
-      const a = d.animate([{ transform: 'translate(' + (s.x - t.x) + 'px,' + (s.y - t.y) + 'px) scale(' + k + ')', background: s.c, opacity: lens ? 0 : 1 },
+      // 이어받을 때는 이미 움직이던 점이라 기다리지 않고 바로, 처음부터 빠르게 출발한다
+      const a = d.animate([{ transform: 'translate(' + (s.x - t.x) + 'px,' + (s.y - t.y) + 'px) scale(' + k + ')', background: s.c, opacity: lens ? 0 : chain ? s.o : 1 },
         { opacity: 1, offset: .2 }, { transform: 'none', background: t.bg || t.c, opacity: keep ? 1 : 0 }],
-        { duration: lens ? 1000 : 900, delay: 60 + (lens ? (j * 7) % 240 : j * 9), easing: 'cubic-bezier(.65,0,.25,1)', fill: 'both' })
+        chain ? { duration: 700, delay: (j * 3) % 90, easing: 'cubic-bezier(.22,.8,.24,1)', fill: 'both' }
+          : { duration: lens ? 1000 : 900, delay: 60 + (lens ? (j * 7) % 240 : j * 9), easing: 'cubic-bezier(.65,0,.25,1)', fill: 'both' })
       const end = () => { if (keep) t.el.classList.remove('bt'); d.remove() }
       a.onfinish = end
-      live.current.push(() => { a.cancel(); end() })
+      live.current.push({ d, stop: () => { a.cancel(); end() } })
     }
   }, [i, hidden])
   const ctl = { layer, d3: mode !== 'flat', sat: mode === 'sat', fk: cur.fk || 'both', home: i, look: wide, off: hidden || veil }
   return (
-    <div ref={rootRef} className={'read' + (pin ? ' pinning' : '') + (wide ? ' wide' : '') + (hidden ? ' off' : '') + (cur.vis ? ' pics' : '') + (ring ? ' ringon' : '')} onWheel={wheel}>
+    <div ref={rootRef} className={'read' + (pin ? ' pinning' : '') + (wide ? ' wide' : '') + (hidden ? ' off' : '') + (cur.vis ? ' pics' : '') + (ring ? ' ringon' : '') + (fast ? ' fast' : '')} onWheel={wheel}>
       <div className="paras" aria-live="polite" {...touch}>
         {P.map((p, j) => {
           const d = j - i, o = {}
