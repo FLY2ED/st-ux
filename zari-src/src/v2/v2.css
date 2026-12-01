@@ -770,7 +770,7 @@ html[data-intro=out] .v2 .isl-bar>*{animation:inFade .4s .65s both}
 .isl{padding:0;background:none;box-shadow:none;border-radius:0}
 .v2.dark .isl{box-shadow:none}
 .isl::before,.isl::after{display:none}
-.isl-bar{position:relative;padding:var(--p);border-radius:0 0 var(--r) var(--r);background:var(--ib);box-shadow:0 10px 30px rgba(14,17,24,.18);transition:background .6s var(--ease)}
+.isl-bar{position:relative;height:calc(36px + var(--p) * 2);padding:var(--p);border-radius:0 0 var(--r) var(--r);background:var(--ib);box-shadow:0 10px 30px rgba(14,17,24,.18);transition:background .6s var(--ease)}
 .v2.dark .isl-bar{box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .isl-bar::before,.isl-bar::after{content:"";position:absolute;top:0;width:calc(var(--r) + 1px);height:var(--r);pointer-events:none}
 .isl-bar::before{left:calc(var(--r) * -1);background:radial-gradient(circle at 0 100%,transparent calc(var(--r) - .5px),var(--ib) var(--r))}
