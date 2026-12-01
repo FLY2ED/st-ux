@@ -1,8 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import LineMap from '../LineMap.jsx'
-import { useFacts, paras } from './facts.js'
+import { useFacts, paras, budgetName } from './facts.js'
+import { BUDGETS, fits } from '../Report.jsx'
 import { words } from './write.jsx'
 import { moreParts } from './More.jsx'
+import { ringDots } from './Pick.jsx'
 
 // 문장 + 원 지도. 문장이 바뀌면 원 안 지도도 그 문장에 맞는 층으로 바뀐다
 const TABS = [['bcol', null, -118], ['shops', '모든 가게', -99], ['flow', '생활인구', -81], ['place', '역·학교', -62]]
@@ -48,7 +50,7 @@ function lensDots(lens, box, n) {
 }
 
 export default function Read(ctx) {
-  const { report, bld, budget, hidden, veil, onBack } = ctx
+  const { report, bld, budget, setBudget, hidden, veil, onBack, ring, n = 0, jump, onIdx } = ctx
   const F = useFacts(ctx)
   // 리포트 문장 뒤로 자세히 문장이 이어진다. 그때는 원 지도 대신 오른쪽에 그 문장의 그림
   const P0 = paras(F), last = P0[P0.length - 1]
@@ -58,7 +60,26 @@ export default function Read(ctx) {
   const [mode, setMode] = useState('flat')
   const [wide, setWide] = useState(false)
   const lock = useRef(0)
-  const go = j => { const k = Math.max(0, Math.min(P.length - 1, j)); if (k !== i) { setI(k); setOver(null) } }
+  // 예산 칩: 문장 속 칩을 누르면 그 아래에 처음 드는 돈 · 매달 내는 돈 고르기가 열린다
+  const [bop, setBop] = useState(null)
+  const rootRef = useRef(null)
+  const openBudget = el => {
+    const b = rootRef.current.getBoundingClientRect(), k = b.width / rootRef.current.offsetWidth || 1, r = el.getBoundingClientRect()
+    setBop({ x: (r.left - b.left) / k, y: (r.bottom - b.top) / k + 10 })
+  }
+  useEffect(() => {
+    if (!bop) return
+    const key = e => { if (e.key === 'Escape') { e.preventDefault(); setBop(null) } }
+    const down = e => { if (!e.target.closest?.('.bpop,.bud')) setBop(null) }
+    addEventListener('keydown', key, true); addEventListener('pointerdown', down)
+    return () => { removeEventListener('keydown', key, true); removeEventListener('pointerdown', down) }
+  }, [bop])
+  const go = j => { const k = Math.max(0, Math.min(P.length - 1, j)); if (k !== i) { setI(k); setOver(null); setBop(null) } }
+  // 단계 점(오른쪽)에서 리포트·자세히로 바로 가기, 지금 어느 쪽인지 알리기
+  useEffect(() => { if (jump) go(jump.to === 'more' ? P0.length : P0.length - 1) }, [jump])
+  useEffect(() => { onIdx?.(i, P0.length) }, [i, P0.length])
+  // 업종 사진 원의 바깥 점 고리가 지도 원 둘레에 그대로 남는다
+  const dots = useMemo(() => ringDots(n).filter(p => p.k === 3), [n])
   useEffect(() => {
     if (hidden) return
     const on = e => {
@@ -134,11 +155,11 @@ export default function Read(ctx) {
   }, [i, hidden])
   const ctl = { layer, d3: mode !== 'flat', sat: mode === 'sat', fk: cur.fk || 'both', home: i, look: wide, off: hidden || veil }
   return (
-    <div className={'read' + (wide ? ' wide' : '') + (hidden ? ' off' : '') + (cur.vis ? ' pics' : '')} onWheel={wheel}>
+    <div ref={rootRef} className={'read' + (wide ? ' wide' : '') + (hidden ? ' off' : '') + (cur.vis ? ' pics' : '') + (ring ? ' ringon' : '')} onWheel={wheel}>
       <div className="paras" aria-live="polite" {...touch}>
         {P.map((p, j) => {
           const d = j - i, o = {}
-          const body = words(p.node ?? p.segs.map(([t, k], s) => (k ? <b key={s} className={k}>{t}</b> : <span key={s}>{t}</span>)), o)
+          const body = words(p.node ?? p.segs.map(([t, k], s) => (k === 'bud' ? <button key={s} className={'bud' + (bop ? ' on' : '')} onClick={e => { if (j !== i || !setBudget) return; e.stopPropagation(); bop ? setBop(null) : openBudget(e.currentTarget) }} aria-expanded={!!bop}>{t}</button> : k ? <b key={s} className={k}>{t}</b> : <span key={s}>{t}</span>)), o)
           return (
             <div key={p.id} className={'para' + (d === 0 && !hidden ? ' on' : '')} style={{ '--d': d, '--n': Math.max(1, o.n - 1) }} data-d={Math.max(-2, Math.min(2, d))} onClick={() => d && go(j)} aria-hidden={d !== 0}>
               {body}
@@ -146,11 +167,25 @@ export default function Read(ctx) {
           )
         })}
       </div>
+      {bop && (
+        <div className="bpop" style={{ left: bop.x, top: bop.y }} onWheel={e => e.stopPropagation()} role="dialog" aria-label="예산 고르기">
+          {[['start', '처음 드는 돈'], ['month', '매달 내는 돈']].map(([key, name]) => (
+            <div key={key} className="brow">
+              <span>{name}</span>
+              <div>{BUDGETS[key].map(([v]) => {
+                const c = F.vac.filter(p => fits(p, { ...budget, [key]: v })).length
+                return <button key={v} className={budget[key] === v ? 'on' : ''} onClick={() => setBudget({ ...budget, [key]: v })}><b>{budgetName(key, v)}</b><i>빈 가게 {c}곳</i></button>
+              })}</div>
+            </div>
+          ))}
+        </div>
+      )}
       <div ref={lensRef} style={span || undefined} className={'lens' + (free ? ' free' : '')} onWheel={e => free && e.stopPropagation()}>
         <div className="disc">
           <LineMap report={report} bld={bld} radius={300} center={300} shown budget={budget} bare ctl={ctl} pts={F.pts}
             active={null} focus={null} onActive={noop} onPick={noop} onMove={noop} />
         </div>
+        <svg className="dring" viewBox="-387 -387 774 774" aria-hidden="true">{dots.map((p, j) => <circle key={j} cx={p.x * 381 / 272} cy={p.y * 381 / 272} r="2.1" opacity={p.f ? .15 : 1} />)}</svg>
         {/* 넓게 보기 덮개: 가장자리가 구름처럼 일렁이는 흰 막. 바깥에서부터 안으로 스르륵 덮인다 */}
         <i className="veil">{veilImg && <img src={veilImg} alt="" />}</i>
         <p className="look">{free ? '끌어서 둘러보기 · 휠로 확대' : TOUCH ? '끌어서 옮기기 · 두 손가락으로 돌리기' : '끌어서 옮기기 · 오른쪽 버튼으로 끌면 ' + (mode === 'flat' ? '돌려요' : '돌리고 기울여요')}</p>

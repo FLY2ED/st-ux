@@ -1,7 +1,7 @@
 // 문장에 쓰는 숫자: 지금 화면 Report와 같은 계산(useStats · plan · 예산 맞춤)
 import { useMemo } from 'react'
 import { DEMO } from '../demo.js'
-import { useStats, plan, fits } from '../Report.jsx'
+import { useStats, plan, fits, BUDGETS } from '../Report.jsx'
 import { shortAddr } from '../LineMap.jsx'
 import { pp, fmt } from './data.js'
 
@@ -51,9 +51,13 @@ export function useFacts({ report: R, bld, what, budget }) {
       return { lon: g[0].lon, lat: g[0].lat, t: nos.length > 1 ? nm.replace(/\d+호점/, nos.join('·') + '호점') : nm }
     })
     const kind = items.length && items.every(x => /청년가게/.test(x.name)) ? '청년가게 공고' : '공공 상가 공고'
-    return { alt: alts(R, bld), Q, C, D, S, W, vac, fit, near, P, level, LV: LV[level], items, closed, only, pts, kind, addr: shortAddr(Q.address), pct, fmt, vacOk: !D.sales.none && D.sales.vac >= 5 }
+    return { B: budget, alt: alts(R, bld), Q, C, D, S, W, vac, fit, near, P, level, LV: LV[level], items, closed, only, pts, kind, addr: shortAddr(Q.address), pct, fmt, vacOk: !D.sales.none && D.sales.vac >= 5 }
   }, [R, bld, what, budget, S])
 }
+
+// 예산 칩 글: 처음 드는 돈 · 매달 내는 돈 ("1억 · 월 300만")
+export const budgetName = (k, v) => (BUDGETS[k].find(b => b[0] === v)?.[1] ?? fmt(v) + '만 원').replace(/ 원$/, '')
+export const budgetLabel = b => (b ? budgetName('start', b.start) + ' · 월 ' + budgetName('month', b.month) : '')
 
 // 왼쪽 문장들. 조각: [글, 'k'(진하게) | 'o'(공실 주황) | undefined(회색)]
 // 문장마다 원 지도에 보일 것: layer(층) · fk(밝힐 건물)
@@ -62,7 +66,7 @@ export function paras(F) {
   const out = []
   out.push({ id: 'sum', layer: 'bcol', fk: 'both', segs: [
     [F.addr, 'k'], ['에 ' + pp(W, '을', '를') + ' 차리면, 걸어서 5분 안에 '], [pp(W, '이', '가') + ' ' + S.count + '곳', 'k'], [' 있어요. '],
-    ['비어 있는 가게는 ' + vac.length + '곳', 'o'], [', 그중 '], [fit.length + '곳이 예산 안', 'k'], ['이에요.'],
+    ['비어 있는 가게는 ' + vac.length + '곳', 'o'], [', 그중 '], [fit.length + '곳', 'k'], ['이 예산 '], [budgetLabel(F.B), 'bud'], [' 안', 'k'], ['이에요.'],
   ] })
   out.push({ id: 'comp', layer: 'bcol', fk: 'cafe', segs: [
     ['걸어서 5분 안 가게 ' + fmt(S.total) + '곳 중 '], [pp(W, '은', '는') + ' ' + S.count + '곳, ' + F.pct(S.share), 'k'], ['이에요. 서울 평균 ' + F.pct(C.seoulShare) + '보다 '],

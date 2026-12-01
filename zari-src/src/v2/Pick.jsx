@@ -1,0 +1,183 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { findCat, search } from '../search.js'
+import { loadCats, loadCmp } from '../report.js'
+import { PRESETS, pp } from './data.js'
+
+// 업종 사진 원 8개 (사진이 없는 업종은 찾기로 고르면 빈 원으로 나온다)
+const KINDS = [['베이커리', '빵/도넛', 'bakery'], ['분식', '김밥/만두/분식', 'snack'], ['카페', '카페', 'cafe'], ['국수집', '국수/칼국수', 'noodle'],
+  ['중국집', '중국집', 'chinese'], ['치킨', '치킨', 'chicken'], ['고깃집', '돼지고기 구이/찜', 'bbq'], ['미용실', '미용실', 'salon']]
+  .map(([t, cat, key]) => ({ t, cat, key, img: './pick/kind-' + key + '.jpg' }))
+// 자리 사진 원 3개: 화면 자리(x, y 가운데·d 지름)
+const SPOTS = [['성수역', 'alley', 360, 330, 250], ['강남역', 'avenue', 650, 280, 210], ['공릉로 232', 'campus', 560, 600, 290]]
+  .map(([label, key, x, y, d]) => ({ ...PRESETS.find(p => p.label === label), key, x, y, d, img: './pick/place-' + key + '.jpg' }))
+// 업종 × 자리: [걸어서 5분 안 같은 업종, 빈 가게, 그중 예산 안] (리포트 화면 값)
+const NUM = { snack: { alley: [14, 4, 0], avenue: [30, 8, 0], campus: [6, 7, 3] }, bakery: { alley: [21, 4, 0], avenue: [15, 8, 0], campus: [4, 7, 3] },
+  cafe: { alley: [51, 4, 0], avenue: [92, 8, 0], campus: [13, 10, 5] }, noodle: { alley: [8, 4, 0], avenue: [7, 8, 0], campus: [1, 7, 3] },
+  chinese: { alley: [12, 4, 0], avenue: [20, 8, 0], campus: [3, 7, 3] }, chicken: { alley: [5, 4, 0], avenue: [5, 8, 0], campus: [7, 7, 3] },
+  bbq: { alley: [20, 4, 0], avenue: [19, 8, 0], campus: [6, 7, 3] }, salon: { alley: [48, 4, 0], avenue: [35, 8, 0], campus: [7, 7, 3] } }
+export const kindOf = cat => KINDS.find(k => k.cat === cat)
+export const spotOf = label => SPOTS.find(s => s.label === label)
+export const DEF_SPOT = SPOTS[2]
+
+// 사진 원 둘레 점 고리 (4줄, 바깥 줄이 굵다). 점 하나 = 서울 그 업종 가게 100곳.
+// 12시 방향부터 시계 방향으로 가게 수만큼 진한 점이 차고, 나머지는 흐리게 남는다
+export const DOT_UNIT = 100
+export function ringDots(n) {
+  const out = []
+  ;[[210, 64, 2.4], [230, 72, 2.4], [250, 80, 2.4], [272, 88, 4.2]].forEach(([r, c, s], k) => {
+    for (let i = 0; i < c; i++) {
+      const a = (i / c) * Math.PI * 2 + k * .21 - Math.PI / 2
+      out.push({ k, t: ((a + Math.PI / 2) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2), x: +(Math.cos(a) * r).toFixed(1), y: +(Math.sin(a) * r).toFixed(1), r: s })
+    }
+  })
+  const on = Math.round((n || 0) / DOT_UNIT)
+  out.slice().sort((p, q) => p.t - q.t).forEach((p, j) => { p.f = j >= on })
+  return out
+}
+function Ring({ n }) {
+  const d = useMemo(() => ringDots(n), [n])
+  return <svg viewBox="-300 -300 600 600" aria-hidden="true">{d.map((p, j) => <circle key={j} cx={p.x} cy={p.y} r={p.r} opacity={p.f ? .14 : 1} />)}</svg>
+}
+
+// 알약 숫자는 앞 값에서 굴러 바뀐다
+function Roll({ v }) {
+  const [n, setN] = useState(v), from = useRef(v)
+  useEffect(() => {
+    if (v == null) return
+    const a = from.current ?? v, t0 = performance.now()
+    let id
+    const f = t => { const p = Math.min(1, (t - t0) / 650), e = 1 - Math.pow(1 - p, 3); setN(Math.round(a + (v - a) * e)); if (p < 1) id = requestAnimationFrame(f) }
+    id = requestAnimationFrame(f)
+    from.current = v
+    return () => cancelAnimationFrame(id)
+  }, [v])
+  return <b className="roll">{(n ?? 0).toLocaleString()}곳</b>
+}
+
+const GAP = 520, FA = 12
+export default function Pick({ open, picked, gone, active, what, onKind, onPlace, onBack }) {
+  const [cats, setCats] = useState([])
+  const [cmp, setCmp] = useState(null)
+  useEffect(() => { loadCats().then(c => setCats(c || [])); loadCmp().then(setCmp) }, [])
+  const [q, setQ] = useState('')
+  const list = useMemo(() => (q.trim() ? findCat(q, cats).map(h => kindOf(h.label) || { t: h.label, cat: h.label, img: null }) : KINDS), [q, cats])
+  const [cur, setCur] = useState(() => Math.max(0, KINDS.findIndex(k => k.cat === what.cat)))
+  useEffect(() => { if (q.trim()) setCur(0) }, [q])
+  const k = Math.min(cur, Math.max(0, list.length - 1))
+  const nOf = c => { const ci = cats.indexOf(c?.cat); return ci >= 0 ? cmp?.cat?.[ci]?.n ?? null : null }
+  const kind = list[k], n = nOf(kind)
+  const pick = j => { const w = list[j]; if (w) onKind({ ...w, n: nOf(w) }) }
+  const step1 = active && !open
+  const lock = useRef(0)
+  const wheel = e => {
+    if (!step1) return
+    const t = performance.now()
+    if (t - lock.current < 450 || Math.abs(e.deltaY) < 4) return
+    lock.current = t
+    setCur(Math.max(0, Math.min(list.length - 1, k + Math.sign(e.deltaY))))
+  }
+  const inp = useRef(null)
+  useEffect(() => {
+    if (!step1) return
+    const on = e => {
+      if (e.target.closest?.('.pk-t2')) return
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { setCur(v => Math.min(list.length - 1, v + 1)); e.preventDefault() }
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { setCur(v => Math.max(0, v - 1)); e.preventDefault() }
+      else if (e.key === 'Enter') pick(k)
+      else if (e.key.length === 1 || e.key === 'Backspace') inp.current?.focus()
+    }
+    addEventListener('keydown', on)
+    return () => removeEventListener('keydown', on)
+  })
+  // 자리
+  const [hv, setHv] = useState(-1)
+  const [typing, setTyping] = useState(false)
+  const [txt, setTxt] = useState('')
+  const [res, setRes] = useState([])
+  const ain = useRef(null)
+  useEffect(() => { if (typing) ain.current?.focus() }, [typing])
+  useEffect(() => { if (!open) { setTyping(false); setTxt(''); setHv(-1) } }, [open])
+  useEffect(() => {
+    const s = txt.trim()
+    if (s.length < 2) { setRes([]); return }
+    let live = true
+    const t = setTimeout(() => search(s).then(r => live && setRes(r.slice(0, 4))), 220)
+    return () => { live = false; clearTimeout(t) }
+  }, [txt])
+  const W = what.t, num = what.key ? NUM[what.key] : null
+  const spot = (s, el) => { setHv(-1); onPlace(s, el, s.img) }
+  const hover = i => ({ onMouseEnter: () => setHv(i), onMouseLeave: () => setHv(-1) })
+  return (
+    <div className={'pk-in' + (open ? ' s2' : '') + (gone ? ' gone' : '')} onWheel={wheel}>
+      <div className="pk-col" style={{ transform: 'translateY(' + -k * GAP + 'px)' }}>
+        {list.map((c, j) => (
+          <div key={c.cat + j} className={'pk-kc' + (j === k ? ' on' : '')} style={{ top: 150 + j * GAP }}>
+            <div className="pk-rg"><Ring n={nOf(c)} /></div>
+            <div className={'ph' + (c.img ? '' : ' none')} style={{ backgroundImage: c.img ? 'url(' + c.img + ')' : undefined, backgroundPosition: '50% ' + Math.max(0, Math.min(100, 50 + (j - k) * 24)) + '%' }}
+              onClick={() => (j === k ? pick(j) : setCur(j))} />
+          </div>
+        ))}
+      </div>
+      <ul className="pk-fan" style={{ transform: 'rotate(' + -k * FA + 'deg)' }} role="listbox" aria-label="업종">
+        {list.map((c, j) => {
+          const d = Math.abs(j - k)
+          return (
+            <li key={c.cat + j} role="option" aria-selected={j === k} className={j === k ? 'on' : ''} style={{ transform: 'rotate(' + j * FA + 'deg)' }}>
+              <span style={{ opacity: j === k ? 1 : Math.max(.08, .75 - d * .22), filter: 'blur(' + (d > 1 ? (d - 1) * 1.6 : 0) + 'px)' }} onClick={() => (j === k ? pick(j) : setCur(j))}>{c.t}</span>
+            </li>
+          )
+        })}
+        {!list.length && <li className="on"><span style={{ opacity: .4 }}>찾는 업종이 없어요</span></li>}
+      </ul>
+      {n != null && <p className="pk-pill"><Roll v={n} />서울 {kind.t} 가게<span className="key">점 하나 {DOT_UNIT}곳</span></p>}
+      <label className="pk-lede"><input ref={inp} value={q} onChange={e => setQ(e.target.value)} placeholder="무엇을 차릴까요" aria-label="업종 찾기" /></label>
+      <p className="pk-hint">휠로 넘기기 · 사진 원 누르기</p>
+
+      <div className={'pk-c2' + (hv >= 0 ? ' hv' : '') + (picked ? ' picked' : '')}>
+        <div className="pk-bg" style={{ backgroundImage: what.img ? 'url(' + what.img + ')' : undefined }} />
+        <button className="pk-chip" onClick={onBack}>
+          <i style={{ backgroundImage: what.img ? 'url(' + what.img + ')' : undefined }} />
+          <span><b>{W}{what.n != null && ' · ' + what.n.toLocaleString() + '곳'}</b><em>← 업종 바꾸기</em></span>
+        </button>
+        {SPOTS.map((s, i) => {
+          const r = num?.[s.key]
+          return (
+            <div key={s.key} className={'pk-pc' + (hv === i ? ' hv' : '')} data-label={s.label}
+              style={{ left: s.x - s.d / 2, top: s.y - s.d / 2, width: s.d, height: s.d, '--tx': 560 - s.x + 'px', '--ty': 450 - s.y + 'px', '--d': .35 + i * .09 + 's' }}>
+              <div className="ph" style={{ backgroundImage: 'url(' + s.img + ')' }} {...hover(i)} onClick={e => spot(s, e.currentTarget)} />
+              {r && <div className="pv"><b>{r[0]}곳</b><span>{W} · 걸어서 5분</span><i>빈 가게 {r[1]}곳</i></div>}
+              <div className="lb"><b>{s.label}</b><span>{s.sub}</span></div>
+            </div>
+          )
+        })}
+        <div className="pk-t2">
+          <h3>{W}<span>{pp(W, '을', '를').slice(W.length)}</span><br />어디에 차릴까요?</h3>
+          <ul>
+            {SPOTS.map((s, i) => {
+              const r = num?.[s.key]
+              return (
+                <li key={s.key} className={hv === i ? 'hv' : ''} {...hover(i)} onClick={() => spot(s, document.querySelector('.pk-pc[data-label="' + s.label + '"] .ph'))}>
+                  <i style={{ backgroundImage: 'url(' + s.img + ')' }} />
+                  <div><b>{s.label}</b><span>{s.sub}</span>{r && <em>{W} {r[0]}곳 · <u>빈 가게 {r[1]}곳</u></em>}</div>
+                </li>
+              )
+            })}
+          </ul>
+          <div className={'pk-addr' + (typing ? ' on' : '')} onClick={() => setTyping(true)}>
+            <i>+</i>
+            <div>{typing
+              ? <input ref={ain} value={txt} onChange={e => setTxt(e.target.value)} placeholder="주소나 역 이름" aria-label="주소"
+                  onKeyDown={e => { if (e.key === 'Escape') { setTyping(false); setTxt(''); e.stopPropagation() } if (e.key === 'Enter' && res[0]) onPlace(res[0], e.currentTarget.closest('.pk-addr').querySelector('i'), null) }} />
+              : <><b>직접 쓰기</b><span>주소나 역 이름</span></>}</div>
+          </div>
+          {typing && txt.trim().length >= 2 && (
+            <ul className="pk-res">
+              {res.map((s, j) => <li key={s.label + j} onClick={e => onPlace(s, e.currentTarget.querySelector('i'), null)}><i /><div><b>{s.label}</b>{s.sub && <span>{s.sub}</span>}</div></li>)}
+              {!res.length && <li className="none"><div><span>찾는 주소가 없어요</span></div></li>}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
