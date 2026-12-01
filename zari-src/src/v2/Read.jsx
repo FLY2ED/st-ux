@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import LineMap from '../LineMap.jsx'
-import { useFacts, paras, budgetName } from './facts.js'
+import { useFacts, paras, budgetName, picks } from './facts.js'
+import * as maplibregl from 'maplibre-gl'
 import { BUDGETS, fits } from '../Report.jsx'
 import { words } from './write.jsx'
 import { moreParts } from './More.jsx'
@@ -124,6 +125,20 @@ export default function Read(ctx) {
       if (!map.__repin) { map.scrollZoom.disable(); map.easeTo({ center: [Q.lon, Q.lat], duration: 600 }) }
     }
   }, [pinOn])
+  // 근처 더 나은 자리: 핀 옮기기 중 지도에 번호 점으로 찍고, 누르면 지도가 그 자리로 간다
+  const rec = useMemo(() => picks(report, bld, budget), [report, bld, budget])
+  const flyTo = s => window.__map?.easeTo({ center: [s.lon, s.lat], duration: 700 })
+  useEffect(() => {
+    const map = window.__map
+    if (!pinOn || !map || !rec.list.length) return
+    const ms = rec.list.map((s, k) => {
+      const el = document.createElement('button')
+      el.className = 'rpin' + (s.fit ? '' : ' out'); el.textContent = k + 1; el.setAttribute('aria-label', '추천 자리 ' + (k + 1))
+      el.onclick = e => { e.stopPropagation(); flyTo(s) }
+      return new maplibregl.Marker({ element: el }).setLngLat([s.lon, s.lat]).addTo(map)
+    })
+    return () => ms.forEach(m => m.remove())
+  }, [pinOn, rec])
   const startPin = () => { setBop(null); setPin({ lon: Q.lon, lat: Q.lat, d: 0, seoul: true, at: { address: Q.address, near: Q.near, dong: Q.dong } }) }
   const usePin = () => {
     if (!pin?.at || !pin.seoul || pin.d < 5 || pin.go) return
@@ -236,6 +251,13 @@ export default function Read(ctx) {
         )}
         {pin && (
           <div className="pinbar" role="dialog" aria-label="핀 옮기기">
+            <div className="recs">
+              {rec.list.length ? rec.list.map((s, k) => (
+                <button key={k} className={s.fit ? '' : 'out'} onClick={() => flyTo(s)} disabled={pin.go}>
+                  <i>{k + 1}</i><span>{s.dir}쪽 {s.dist}m</span><em>100m 안 {F.W} {s.riv}곳(지금 {rec.me.riv}) · 가게 {s.sh}곳(지금 {rec.me.sh}){s.fit ? '' : ' · 예산 밖'}</em>
+                </button>
+              )) : <span className="none">200m 안에 여기보다 나은 빈 가게가 없어요</span>}
+            </div>
             <span className="pt">지도를 끌어 핀 아래에 새 자리를 맞추세요{TOUCH ? '' : ' · 휠로 확대'}</span>
             <b>{!pin.seoul ? '서울 밖이에요' : pin.at ? shortAddr(pin.at.address) : '주소 찾는 중…'}</b>
             <em>{pin.go ? '새 자리 리포트를 만드는 중…' : pin.d < 5 ? '지금 자리' : '원래 자리에서 ' + (pin.d < 1000 ? pin.d + 'm' : (pin.d / 1000).toFixed(1) + 'km')}</em>
@@ -265,6 +287,7 @@ export default function Read(ctx) {
       <div className="bridge" ref={br} aria-hidden="true" />
       <div className="ctrls">
         <button onClick={onBack}>← 원으로 돌아가기</button>
+        {!cur.vis && !pin && rec.list.length > 0 && <button className="rec" onClick={startPin}>근처 더 나은 자리 {rec.list.length}곳 ↗</button>}
         {!cur.vis && !pin && <button onClick={startPin}>핀 옮기기 ↗</button>}
         {!cur.vis && <button onClick={toggleWide}>{wide ? '작게 보기 ↙' : '넓게 보기 ↗'}</button>}
         {cur.vis && <button onClick={() => go(P0.length - 1)}>↑ 지도로</button>}

@@ -27,6 +27,20 @@ function alts(R, bld) {
   return { me: { x: 0, y: 0, dist: 0, me: true, ...at(0, 0) }, spots, rivals: R.competitors.map(c => [c.x, c.y]) }
 }
 
+// 근처 더 나은 자리: 200m 안 빈 가게 중 같은 업종이 더 적고 주변 가게 수 비율(v)이 지금의 85% 이상이거나, v가 지금보다 뚜렷이 많은 곳. 예산 안인 곳 먼저
+export function picks(R, bld, budget) {
+  if (!R || !bld) return { me: null, list: [] }
+  const Q = R.query, kx = 111320 * Math.cos((Q.lat * Math.PI) / 180), ky = 110540
+  const A = alts(R, bld)
+  const props = (bld.features || []).filter(f => f.properties.empty === 1 && !f.properties.tgt && f.properties.dist <= 200)
+  const all = A.spots.map((s, k) => ({ ...s, lon: Q.lon + s.x / kx, lat: Q.lat + s.y / ky, fit: fits(props[k].properties, budget), cost: props[k].properties.cost }))
+    .filter(s => s.dist >= 20 && ((s.riv < A.me.riv && s.v >= A.me.v * .85) || (s.v > A.me.v * 1.1 && s.riv <= A.me.riv)))
+    .sort((a, b) => b.fit - a.fit || b.v - a.v)
+  const list = []
+  for (const s of all) { if (list.length >= 3) break; if (!list.some(o => Math.hypot(o.x - s.x, o.y - s.y) < 40)) list.push(s) }
+  return { me: A.me, list }
+}
+
 export function useFacts({ report: R, bld, what, budget }) {
   const S = useStats(R, 300)
   return useMemo(() => {
