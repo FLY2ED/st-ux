@@ -766,18 +766,17 @@ html[data-intro=out] .v2 .isl-bar>*{animation:inFade .4s .65s both}
 @keyframes islIn{0%{scale:.28 .55;opacity:0}30%{opacity:1}}
 @media (max-width:760px){html[data-intro=out] .v2 .isl{transform-origin:50% 100%}}
 
-/* 섬: 화면 위 끝에 붙이지 않고 조금 띄워, 사진·단계·펼침 칸을 각각 둥근 알약으로 나눈다 */
-.isl{top:calc(14px - var(--ey,0px));padding:0;background:none;box-shadow:none;border-radius:0}
+/* 섬: 단계 줄은 화면 위 끝에 붙은 다이나믹 아일랜드 그대로, 펼침 칸만 아래에 따로 둥글게 띄운다 */
+.isl{padding:0;background:none;box-shadow:none;border-radius:0}
 .v2.dark .isl{box-shadow:none}
 .isl::before,.isl::after{display:none}
-.isl-bar{gap:6px;height:48px}
-.isl-av,.isl-steps,.isl-card{background:var(--ib);box-shadow:0 8px 24px rgba(14,17,24,.16);transition:background .6s var(--ease)}
-.v2.dark :is(.isl-av,.isl-steps,.isl-card){box-shadow:0 8px 24px rgba(0,0,0,.35)}
-.isl-av{align-items:center;height:48px;border-radius:24px;margin:0 -6px 0 0;padding:0;transition:width .45s var(--ease),margin .45s var(--ease),padding .45s var(--ease),opacity .3s}
-.isl.rep .isl-av{width:70px;margin:0;padding:0 10px}
-.isl-steps{padding:6px;border-radius:24px}
-.isl-hl{left:6px;top:6px}
-.isl-card{margin-top:8px;padding:6px;border-radius:24px}
+.isl-bar{position:relative;padding:var(--p);border-radius:0 0 var(--r) var(--r);background:var(--ib);box-shadow:0 10px 30px rgba(14,17,24,.18);transition:background .6s var(--ease)}
+.v2.dark .isl-bar{box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.isl-bar::before,.isl-bar::after{content:"";position:absolute;top:0;width:calc(var(--r) + 1px);height:var(--r);pointer-events:none}
+.isl-bar::before{left:calc(var(--r) * -1);background:radial-gradient(circle at 0 100%,transparent calc(var(--r) - .5px),var(--ib) var(--r))}
+.isl-bar::after{right:calc(var(--r) * -1);background:radial-gradient(circle at 100% 100%,transparent calc(var(--r) - .5px),var(--ib) var(--r))}
+.isl-card{margin-top:8px;padding:6px;border-radius:24px;background:var(--ib);box-shadow:0 8px 24px rgba(14,17,24,.16);transition:background .6s var(--ease)}
+.v2.dark .isl-card{box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .isl-crumb{margin:0 0 6px;padding:0 0 6px;border-top:0;border-bottom:1px solid rgba(255,255,255,.1)}
 /* 펼침 칸 그림자가 잘리지 않게 바깥으로 여유를 둔다 */
 .isl-more>div{padding:0 30px 34px;margin:0 -30px -34px}
