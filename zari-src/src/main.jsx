@@ -1,4 +1,4 @@
-// ?v=2: 새 화면(시안 확인용). 기본은 지금 화면
-const v2 = new URLSearchParams(location.search).get('v') === '2'
-if (v2) import('./v2/main.jsx')
-else import('./main1.jsx')
+// 기본은 새 화면(v2). 예전 화면은 ?v=1
+const v1 = new URLSearchParams(location.search).get('v') === '1'
+if (v1) import('./main1.jsx')
+else import('./v2/main.jsx')
