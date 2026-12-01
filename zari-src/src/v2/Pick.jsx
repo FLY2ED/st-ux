@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { wheelStepper } from './wheel.js'
 import { findCat, search } from '../search.js'
 import { loadCats, loadCmp } from '../report.js'
 import { PRESETS, pp } from './data.js'
@@ -19,24 +20,26 @@ export const kindOf = cat => KINDS.find(k => k.cat === cat)
 export const spotOf = label => SPOTS.find(s => s.label === label)
 export const DEF_SPOT = SPOTS[2]
 
-// 사진 원 둘레 점 고리 (4줄, 바깥 줄이 굵다). 점 하나 = 서울 그 업종 가게 100곳.
+// 사진 원 둘레 점 고리 (바깥 한 줄). 점 하나 = 서울 그 업종 가게 300곳.
 // 12시 방향부터 시계 방향으로 가게 수만큼 진한 점이 차고, 나머지는 흐리게 남는다
-export const DOT_UNIT = 100
+export const DOT_UNIT = 300
+const FILL = 800
 export function ringDots(n) {
   const out = []
-  ;[[210, 64, 2.4], [230, 72, 2.4], [250, 80, 2.4], [272, 88, 4.2]].forEach(([r, c, s], k) => {
+  ;[[272, 88, 4.2]].forEach(([r, c, s], k) => {
     for (let i = 0; i < c; i++) {
       const a = (i / c) * Math.PI * 2 + k * .21 - Math.PI / 2
       out.push({ k, t: ((a + Math.PI / 2) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2), x: +(Math.cos(a) * r).toFixed(1), y: +(Math.sin(a) * r).toFixed(1), r: s })
     }
   })
   const on = Math.round((n || 0) / DOT_UNIT)
-  out.slice().sort((p, q) => p.t - q.t).forEach((p, j) => { p.f = j >= on })
+  out.slice().sort((p, q) => p.t - q.t).forEach((p, j) => { p.f = j >= on; p.o = on ? Math.min(j, on) / on : 0 })
   return out
 }
 function Ring({ n }) {
   const d = useMemo(() => ringDots(n), [n])
-  return <svg viewBox="-300 -300 600 600" aria-hidden="true">{d.map((p, j) => <circle key={j} cx={p.x} cy={p.y} r={p.r} opacity={p.f ? .14 : 1} />)}</svg>
+  // 고른 업종이 되면 진한 점이 12시부터 시계 방향으로 차례로 찬다 (알약 숫자가 오르는 시간과 같이)
+  return <svg viewBox="-300 -300 600 600" aria-hidden="true">{d.map((p, j) => <circle key={j} cx={p.x} cy={p.y} r={p.r} className={p.f ? 'f' : 'o'} style={{ '--o': p.o }} />)}</svg>
 }
 
 // 알약 숫자는 앞 값에서 굴러 바뀐다
@@ -46,7 +49,7 @@ function Roll({ v }) {
     if (v == null) return
     const a = from.current ?? v, t0 = performance.now()
     let id
-    const f = t => { const p = Math.min(1, (t - t0) / 650), e = 1 - Math.pow(1 - p, 3); setN(Math.round(a + (v - a) * e)); if (p < 1) id = requestAnimationFrame(f) }
+    const f = t => { const p = Math.min(1, (t - t0) / FILL), e = 1 - Math.pow(1 - p, 3); setN(Math.round(a + (v - a) * e)); if (p < 1) id = requestAnimationFrame(f) }
     id = requestAnimationFrame(f)
     from.current = v
     return () => cancelAnimationFrame(id)
@@ -68,13 +71,11 @@ export default function Pick({ open, picked, gone, active, what, onKind, onPlace
   const kind = list[k], n = nOf(kind)
   const pick = j => { const w = list[j]; if (w) onKind({ ...w, n: nOf(w) }) }
   const step1 = active && !open
-  const lock = useRef(0)
+  const ws = useRef(null); ws.current ||= wheelStepper(200)
   const wheel = e => {
     if (!step1) return
-    const t = performance.now()
-    if (t - lock.current < 450 || Math.abs(e.deltaY) < 4) return
-    lock.current = t
-    setCur(Math.max(0, Math.min(list.length - 1, k + Math.sign(e.deltaY))))
+    const d = ws.current(e)
+    if (d) setCur(v => Math.max(0, Math.min(list.length - 1, v + d)))
   }
   const inp = useRef(null)
   useEffect(() => {
@@ -111,7 +112,7 @@ export default function Pick({ open, picked, gone, active, what, onKind, onPlace
     <div className={'pk-in' + (open ? ' s2' : '') + (gone ? ' gone' : '')} onWheel={wheel}>
       <div className="pk-col" style={{ transform: 'translateY(' + -k * GAP + 'px)' }}>
         {list.map((c, j) => (
-          <div key={c.cat + j} className={'pk-kc' + (j === k ? ' on' : '')} style={{ top: 150 + j * GAP }}>
+          <div key={c.cat + j} className={'pk-kc' + (j === k ? ' on' : '')} style={{ top: 150 + j * GAP, '--dd': Math.abs(j - k) }}>
             <div className="pk-rg"><Ring n={nOf(c)} /></div>
             <div className={'ph' + (c.img ? '' : ' none')} style={{ backgroundImage: c.img ? 'url(' + c.img + ')' : undefined, backgroundPosition: '50% ' + Math.max(0, Math.min(100, 50 + (j - k) * 24)) + '%' }}
               onClick={() => (j === k ? pick(j) : setCur(j))} />
@@ -129,7 +130,7 @@ export default function Pick({ open, picked, gone, active, what, onKind, onPlace
         })}
         {!list.length && <li className="on"><span style={{ opacity: .4 }}>찾는 업종이 없어요</span></li>}
       </ul>
-      {n != null && <p className="pk-pill"><Roll v={n} />서울 {kind.t} 가게<span className="key">점 하나 {DOT_UNIT}곳</span></p>}
+      {n != null && <p className="pk-pill"><Roll v={n} />서울 {kind.t} 가게<span className="key"><i />하나 = {DOT_UNIT}곳</span></p>}
       <label className="pk-lede"><input ref={inp} value={q} onChange={e => setQ(e.target.value)} placeholder="무엇을 차릴까요" aria-label="업종 찾기" /></label>
       <p className="pk-hint">휠로 넘기기 · 사진 원 누르기</p>
 

@@ -156,6 +156,30 @@ function altPart(F) {
   return { id: 'alt', txt, pic }
 }
 const AR_ = 100
+// 걸어서 5분 안 가게 목록: 8곳만 보이고, "그 밖에 N곳 더"를 누르면 남은 가게가 그 자리에서 한 줄씩 내려온다
+// 펼친 뒤엔 그림 칸 안에서만 스크롤된다 (끝까지 가면 휠이 다시 문장을 넘긴다)
+function NearList({ near, W }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef(null)
+  const rows = open ? near : near.slice(0, 8), rest = near.length - 8
+  const toggle = e => {
+    e.stopPropagation()
+    if (open && box.current) box.current.scrollTo({ top: 0, behavior: 'smooth' })
+    setOpen(o => !o)
+  }
+  const wheel = e => {
+    const el = box.current
+    if (!open || !el) return
+    const room = e.deltaY < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1
+    if (room) e.stopPropagation()
+  }
+  return (
+    <ol ref={box} className={'near' + (open ? ' open' : '')} onWheel={wheel} onTouchStart={e => open && e.stopPropagation()} onTouchEnd={e => open && e.stopPropagation()}>
+      {rows.map((n, j) => <li key={j} className={j >= 8 ? 'add' : ''} style={{ top: 194 + j * 64, '--j': j, '--k': j - 8 }}><BrandMark name={n.name} dot={<i className="bd" />} /><span>{n.name || W}</span><em>{n.floor ? n.floor + '층' : '층 모름'}</em><b>{n.dist}m</b></li>)}
+      {rest > 0 && <li className="etc" style={{ top: 194 + rows.length * 64, '--j': 8 }}><button onClick={toggle} aria-expanded={open}>{open ? '접기 ↑' : '그 밖에 ' + rest + '곳 더 ↓'}</button></li>}
+    </ol>
+  )
+}
 
 export function moreParts(F) {
   const { W, S, C, D, near, Q } = F
@@ -252,10 +276,7 @@ export function moreParts(F) {
     { id: 'near', txt: <>걸어서 5분 안 <b>{W} {near.length}곳</b> 중 <b>1층이 {f1}곳</b>이에요.
       {n0 && <> 가장 가까운 곳은 <b>{n0.dist}m</b> 떨어진 {pp(nm0, '이에요', '예요')}.</>}
       {near.length > 0 && <> 프랜차이즈는 {Math.round((S.fr / near.length) * 100)}%예요.</>}</>,
-      pic: <ol className="near">
-        {near.slice(0, 8).map((n, j) => <li key={j} style={{ top: 194 + j * 64, '--j': j }}><BrandMark name={n.name} dot={<i className="bd" />} /><span>{n.name || W}</span><em>{n.floor ? n.floor + '층' : '층 모름'}</em><b>{n.dist}m</b></li>)}
-        {near.length > 8 && <li className="etc" style={{ top: 194 + 8 * 64, '--j': 8 }}>그 밖에 {near.length - 8}곳 더</li>}
-      </ol> },
+      pic: <NearList near={near} W={W} /> },
     altPart(F),
     { id: 'bubbles', txt: <>이 근처에 가장 많은 건 <b>{top[0] ? top[0][0] + ' ' + top[0][1] + '곳' : ''}</b>. 그다음이 {top.slice(1, 4).map(([c, n], j) => <span key={c}>{j ? ', ' : ''}{c === Q.what ? <b>{c} {n}곳</b> : c + ' ' + n + '곳'}</span>)}이에요.</>,
       pic: <div className="bubbles">

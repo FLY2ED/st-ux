@@ -93,6 +93,15 @@ function findHome(index, lon, lat) {
  *   cat: 소상공인 소분류 이름(cats.json) 또는 서비스업종 코드(CS......)
  *   load: 파일 읽기 함수(기본 fetch(base + path)). 노드에서 시험할 때 바꿔 끼운다.
  */
+// 업종 이름(예: 치킨전문점) → 그 업종으로 리포트를 다시 볼 때 쓸 업종 이름들(catmap에서 같은 코드)
+export async function catsFor(name, { base, load } = {}) {
+  base = base ?? defaultBase()
+  load = load ?? (p => fetch(base + p).then(r => { if (!r.ok) throw new Error(`${p} ${r.status}`); return r.json() }))
+  const [S, catmap] = await Promise.all([get(load, base, 'seoul.json'), get(load, base, 'catmap.json')])
+  const code = Object.keys(S.ind ?? {}).find(c => S.ind[c]?.[1] === name)
+  return code ? Object.keys(catmap).filter(k => catmap[k] === code) : []
+}
+
 export async function seoulReport({ lon, lat, cat, base, load }) {
   base = base ?? defaultBase()
   load = load ?? (p => fetch(base + p).then(r => { if (!r.ok) throw new Error(`${p} ${r.status}`); return r.json() }))
@@ -223,7 +232,8 @@ export async function seoulReport({ lon, lat, cat, base, load }) {
   const mine = rec.find(x => x[3] === code)
   let fit = rec.slice(0, 5)
   if (mine && !fit.includes(mine)) fit = [...rec.slice(0, 4), mine]
-  fit = fit.map(x => x.slice(0, 3))
+  // 넷째 칸: 이 업종으로 다시 볼 때 쓸 업종 이름들 (catmap에서 같은 코드인 것)
+  fit = fit.map(x => [...x.slice(0, 3), Object.keys(catmap).filter(k => catmap[k] === x[3])])
 
   // 구 안 뜨는 상권: 같은 업종 매출 합 1년 증가율 (가게 3곳 넘는 상권)
   const trend = ((code && S.trend[H[4]]?.[code]) || []).map(([n, v, k]) => [n, `${v >= 0 ? '+' : ''}${v}%`, `${label} ${k}곳`])

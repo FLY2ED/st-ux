@@ -1,14 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import LineMap from '../LineMap.jsx'
 import { useFacts, paras, budgetName, picks } from './facts.js'
 import * as maplibregl from 'maplibre-gl'
 import { BUDGETS, fits } from '../Report.jsx'
 import { words } from './write.jsx'
 import { moreParts } from './More.jsx'
-import { ringDots } from './Pick.jsx'
 import { reverse, inSeoul } from '../search.js'
 import { shortAddr } from '../LineMap.jsx'
-import { Pin } from '../pin.jsx'
+import { pp } from './data.js'
+import { wheelStepper } from './wheel.js'
 
 // 문장 + 원 지도. 문장이 바뀌면 원 안 지도도 그 문장에 맞는 층으로 바뀐다
 const TABS = [['bcol', null, -118], ['shops', '모든 가게', -99], ['flow', '생활인구', -81], ['place', '역·학교', -62]]
@@ -54,7 +55,7 @@ function lensDots(lens, box, n) {
 }
 
 export default function Read(ctx) {
-  const { report, bld, budget, setBudget, hidden, veil, onBack, ring, n = 0, jump, onIdx, onRepin, loading } = ctx
+  const { report, bld, budget, setBudget, hidden, veil, onBack, ring, jump, onIdx, onRepin, loading, acts, what, onAgain, onPlaces, onHome, onNudge } = ctx
   const F = useFacts(ctx)
   // 리포트 문장 뒤로 자세히 문장이 이어진다. 그때는 원 지도 대신 오른쪽에 그 문장의 그림
   const P0 = paras(F), last = P0[P0.length - 1]
@@ -83,10 +84,10 @@ export default function Read(ctx) {
   }, [bop])
   const go = j => { const k = Math.max(0, Math.min(P.length - 1, j)); if (k !== i) { setI(k); setOver(null); setBop(null) } }
   // 단계 점(오른쪽)에서 리포트·자세히로 바로 가기, 지금 어느 쪽인지 알리기
-  useEffect(() => { if (jump) go(jump.to === 'more' ? P0.length : P0.length - 1) }, [jump])
-  useEffect(() => { onIdx?.(i, P0.length) }, [i, P0.length])
-  // 업종 사진 원의 바깥 점 고리가 지도 원 둘레에 그대로 남는다
-  const dots = useMemo(() => ringDots(n).filter(p => p.k === 3), [n])
+  // 새로 열린 리포트는 맨 처음 문장부터. 열리기 전에 남은 이동 요청은 무시한다
+  const born = useRef(Date.now())
+  useEffect(() => { if (jump && jump.t >= born.current) go(jump.to === 'more' ? P0.length : P0.length - 1) }, [jump])
+  useEffect(() => { onIdx?.(i, P0.length, P.length) }, [i, P0.length, P.length])
   useEffect(() => {
     if (hidden || pin) return
     const on = e => {
@@ -146,12 +147,16 @@ export default function Read(ctx) {
     setPin({ ...pin, go: true })
     onRepin?.({ ...pin.at, lon: pin.lon, lat: pin.lat })
   }
+  // 마지막 문장: 섬이 열려 다음 갈 곳을 보여 준다. 더 내리면 섬이 한 번 튀어 "여기서 고르세요"를 알린다
+  const atEnd = i === P.length - 1 && i >= P0.length && !!onHome
+  // 한 번 굴리면 한 문장, 빠르게 이어 굴리면 굴린 만큼 여러 문장 넘긴다(글이 다 나타나길 기다리지 않음)
+  const ws = useRef(null); ws.current ||= wheelStepper(260, 140)
   const wheel = e => {
     if (pin) return
-    const now = performance.now()
-    if (now - lock.current < 650 || Math.abs(e.deltaY) < 6) return
-    lock.current = now
-    go(i + Math.sign(e.deltaY))
+    const d = ws.current(e)
+    if (!d) return
+    if (atEnd && d > 0) { const now = performance.now(); if (now - lock.current > 700) { lock.current = now; onNudge?.() } return }
+    go(i + d)
   }
   // 넓게 보기: 지도 칸이 화면만큼 커진 뒤(켤 때 바로, 끌 때 원이 다 줄어든 뒤) 지도 크기를 다시 잰다
   useEffect(() => { window.__map?.resize(); const t = setTimeout(() => window.__map?.resize(), 760); return () => clearTimeout(t) }, [wide])
@@ -168,7 +173,7 @@ export default function Read(ctx) {
   useEffect(() => { bakeVeil().then(setVeilImg) }, [])
   const toggleWide = () => { if (!wide) setSpan(measure()); setWide(w => !w) }
   const ty = useRef(null)
-  const touch = { onTouchStart: e => { ty.current = e.touches[0].clientY }, onTouchEnd: e => { if (ty.current == null) return; const dy = ty.current - e.changedTouches[0].clientY; if (Math.abs(dy) > 40) go(i + Math.sign(dy)); ty.current = null } }
+  const touch = { onTouchStart: e => { ty.current = e.touches[0].clientY }, onTouchEnd: e => { if (ty.current == null) return; const dy = ty.current - e.changedTouches[0].clientY; ty.current = null; if (atEnd && dy > 40) { onNudge?.(); return } if (Math.abs(dy) > 40) go(i + Math.sign(dy)) } }
   const cur = P[i]
   const layer = over ?? cur.layer
   // 넓게 보기에서 모든 가게·생활인구·역·학교: 지도를 끌고 확대해 둘러본다 (휠은 문장 넘기기 대신 지도 확대)
@@ -228,13 +233,9 @@ export default function Read(ctx) {
       {bop && (
         <div className="bpop" style={{ left: bop.x, top: bop.y }} onWheel={e => e.stopPropagation()} role="dialog" aria-label="예산 고르기">
           {[['start', '처음 드는 돈'], ['month', '매달 내는 돈']].map(([key, name]) => (
-            <div key={key} className="brow">
-              <span>{name}</span>
-              <div>{BUDGETS[key].map(([v]) => {
-                const c = F.vac.filter(p => fits(p, { ...budget, [key]: v })).length
-                return <button key={v} className={budget[key] === v ? 'on' : ''} onClick={() => setBudget({ ...budget, [key]: v })}><b>{budgetName(key, v)}</b><i>빈 가게 {c}곳</i></button>
-              })}</div>
-            </div>
+            <BudgetSlide key={key} name={name} list={BUDGETS[key].map(([v]) => v)} v={budget[key]}
+              label={v => budgetName(key, v)} count={v => F.vac.filter(p => fits(p, { ...budget, [key]: v })).length}
+              set={v => setBudget({ ...budget, [key]: v })} />
           ))}
         </div>
       )}
@@ -243,24 +244,24 @@ export default function Read(ctx) {
           <LineMap report={report} bld={bld} radius={300} center={300} shown budget={budget} bare ctl={ctl} pts={F.pts}
             active={null} focus={null} onActive={noop} onPick={noop} onMove={noop} />
         </div>
-        <svg className="dring" viewBox="-387 -387 774 774" aria-hidden="true">{dots.map((p, j) => <circle key={j} cx={p.x * 381 / 272} cy={p.y * 381 / 272} r="2.1" opacity={p.f ? .15 : 1} />)}</svg>
         {/* 넓게 보기 덮개: 가장자리가 구름처럼 일렁이는 흰 막. 바깥에서부터 안으로 스르륵 덮인다 */}
         <i className="veil">{veilImg && <img src={veilImg} alt="" />}</i>
         {pin && (
-          <div className="epin" aria-hidden="true"><Pin size={30} /><i /></div>
+          <div className="epin" aria-hidden="true"><i /></div>
         )}
         {pin && (
           <div className="pinbar" role="dialog" aria-label="핀 옮기기">
+            <span className="pt">지도를 끌어 가운데 원에 새 자리를 맞춰요{TOUCH ? '' : ' · 휠로 확대'}</span>
             <div className="recs">
               {rec.list.length ? rec.list.map((s, k) => (
                 <button key={k} className={s.fit ? '' : 'out'} onClick={() => flyTo(s)} disabled={pin.go}>
-                  <i>{k + 1}</i><span>{s.dir}쪽 {s.dist}m</span><em>100m 안 {F.W} {s.riv}곳(지금 {rec.me.riv}) · 가게 {s.sh}곳(지금 {rec.me.sh}){s.fit ? '' : ' · 예산 밖'}</em>
+                  <i>{k + 1}</i>
+                  <span><b>{s.dir}쪽 {s.dist}m</b><em>{F.W} {rec.me.riv}→{s.riv}곳 · 가게 {rec.me.sh}→{s.sh}곳{s.fit ? '' : ' · 예산 밖'}</em></span>
                 </button>
               )) : <span className="none">200m 안에 여기보다 나은 빈 가게가 없어요</span>}
             </div>
-            <span className="pt">지도를 끌어 핀 아래에 새 자리를 맞추세요{TOUCH ? '' : ' · 휠로 확대'}</span>
-            <b>{!pin.seoul ? '서울 밖이에요' : pin.at ? shortAddr(pin.at.address) : '주소 찾는 중…'}</b>
-            <em>{pin.go ? '새 자리 리포트를 만드는 중…' : pin.d < 5 ? '지금 자리' : '원래 자리에서 ' + (pin.d < 1000 ? pin.d + 'm' : (pin.d / 1000).toFixed(1) + 'km')}</em>
+            <b className="at">{!pin.seoul ? '서울 밖이에요' : pin.at ? shortAddr(pin.at.address) : '주소 찾는 중…'}</b>
+            <em className="dist">{pin.go ? '새 자리 리포트를 만드는 중…' : pin.d < 5 ? '지금 자리' : '원래 자리에서 ' + (pin.d < 1000 ? pin.d + 'm' : (pin.d / 1000).toFixed(1) + 'km')}</em>
             <span className="pb">
               <button className="ok" onClick={usePin} disabled={!pin.at || !pin.seoul || pin.d < 5 || pin.go || loading}>이 자리로 보기</button>
               <button onClick={() => setPin(null)} disabled={pin.go}>취소</button>
@@ -285,12 +286,47 @@ export default function Read(ctx) {
         {P.filter(p => p.pic).map(p => <div key={p.id} className={'pv pv-' + p.vis + (cur.id === p.id ? ' seen' : '')}><div className="in">{p.pic}</div></div>)}
       </div>
       <div className="bridge" ref={br} aria-hidden="true" />
-      <div className="ctrls">
-        <button onClick={onBack}>← 원으로 돌아가기</button>
-        {!cur.vis && !pin && rec.list.length > 0 && <button className="rec" onClick={startPin}>근처 더 나은 자리 {rec.list.length}곳 ↗</button>}
-        {!cur.vis && !pin && <button onClick={startPin}>핀 옮기기 ↗</button>}
-        {!cur.vis && <button onClick={toggleWide}>{wide ? '작게 보기 ↙' : '넓게 보기 ↗'}</button>}
-        {cur.vis && <button onClick={() => go(P0.length - 1)}>↑ 지도로</button>}
+      {/* 조작 버튼은 오른쪽 위 섬(acts) 안에 들어간다 */}
+      {(acts ? ring && !hidden : true) && (acts ? c => createPortal(c, acts) : c => c)(
+        atEnd ? <EndActs F={F} what={what} loading={loading} onAgain={onAgain} onPlaces={onPlaces} onHome={onHome} /> : <div className="ctrls">
+          <button onClick={onBack}>← 다른 자리 고르기</button>
+          {!cur.vis && !pin && rec.list.length > 0 && <button className="rec" onClick={startPin}>근처 더 나은 자리 {rec.list.length}곳 ↗</button>}
+          {!cur.vis && !pin && <button onClick={startPin}>핀 옮기기 ↗</button>}
+          {!cur.vis && <button onClick={toggleWide}>{wide ? '작게 보기 ↙' : '넓게 보기 ↗'}</button>}
+          {cur.vis && <button onClick={() => go(P0.length - 1)}>↑ 지도로</button>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// 자세히 마지막 문장에서 섬 안에 뜨는 다음 갈 곳. 가장 맞는 업종이 지금 업종과 다르면 그 업종으로 같은 자리를 다시 본다
+function EndActs({ F, what, loading, onAgain, onPlaces, onHome }) {
+  const top = F.D.recommend?.[0], name = top?.[0], cats = top?.[3]
+  const other = name && name !== F.Q.what && !(cats?.length && cats.includes(what?.cat))
+  const stop = e => e.stopPropagation()
+  return (
+    <div className="endacts" onClick={stop} onWheel={stop}>
+      <p>끝까지 봤어요. 다음은?</p>
+      {other && <button className="pri" disabled={loading} onClick={() => onAgain?.(name, cats)}><i />{loading ? '불러오는 중…' : pp(name, '으로', '로') + ' 다시 보기'}</button>}
+      <button onClick={onPlaces}><i />다른 자리 고르기</button>
+      <button onClick={onHome}><i />처음으로</button>
+    </div>
+  )
+}
+
+// 예산 한 줄: 단계가 정해진 슬라이더. 끌거나 눈금을 누르면 바뀌고, 위에 값과 빈 가게 수가 바로 보인다
+function BudgetSlide({ name, list, v, label, count, set }) {
+  const k = Math.max(0, list.indexOf(v)), last = list.length - 1
+  return (
+    <div className="brow">
+      <p className="bhead"><span>{name}</span><b>{label(v)}</b><i>빈 가게 {count(v)}곳</i></p>
+      <div className="bslide" style={{ '--p': k / last }}>
+        <i className="bfill" />
+        <input type="range" min={0} max={last} step={1} value={k} onChange={e => set(list[+e.target.value])} aria-label={name} aria-valuetext={label(v)} />
+        <div className="bticks">{list.map((x, j) => (
+          <button key={x} className={j === k ? 'on' : j < k ? 'in' : ''} style={{ '--t': j / last }} onClick={() => set(x)} tabIndex={-1}>{label(x)}</button>
+        ))}</div>
       </div>
     </div>
   )

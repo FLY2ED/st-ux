@@ -3,7 +3,9 @@ import { strip, useZari } from './data.js'
 import Pick, { kindOf, spotOf, DEF_SPOT } from './Pick.jsx'
 import Read from './Read.jsx'
 import More from './More.jsx'
+import Intro from './Intro.jsx'
 import { shortAddr } from '../LineMap.jsx'
+import { catsFor } from '../seoulCalc.js'
 
 // 화면은 1440×900 판 하나를 창 크기에 맞춰 줄이고 늘린다 (--k)
 function useScale() {
@@ -13,6 +15,10 @@ function useScale() {
       s.setProperty('--k', Math.min(innerWidth / 1440, innerHeight / 900))
       s.setProperty('--mk', Math.min(1, (innerWidth - 40) / 740))
       s.setProperty('--pk', Math.min(innerWidth / 1440, innerHeight / 900))
+      // 판 밖 남는 폭·높이(판 단위의 반). 로고·섬·안내 글처럼 화면 끝에 붙는 것들이 이만큼 바깥으로 나가 창 끝에 붙는다
+      const k = Math.min(innerWidth / 1440, innerHeight / 900), mob = innerWidth <= 760
+      s.setProperty('--ex', (mob ? 0 : Math.max(0, (innerWidth / k - 1440) / 2)) + 'px')
+      s.setProperty('--ey', (mob ? 0 : Math.max(0, (innerHeight / k - 900) / 2)) + 'px')
     }
     on()
     addEventListener('resize', on)
@@ -22,6 +28,10 @@ function useScale() {
 
 const wait = ms => new Promise(r => setTimeout(r, ms))
 const EI = 'cubic-bezier(.65,0,.35,1)'
+// 리포트 바탕을 판 밖 여백까지 넓힌다 (원이 커지고 접히는 동안만)
+const SPILL = '0 0 0 calc(var(--ex,0px) + var(--ey,0px) + 40px) var(--bg)'
+// 첫 진입 인사 시안 (?intro=a|b|c)
+const INTRO_KIND = (new URLSearchParams(location.search).get('intro') || '').match(/^[abc]$/)?.[0]
 const NAMES = ['업종', '자리', '리포트', '자세히']
 const STEPS = ['what', 'where', 'read', 'read']
 
@@ -37,7 +47,9 @@ function lensRect() {
 function lensClip(rd) {
   const b = rd.getBoundingClientRect(), k = b.width / rd.offsetWidth || 1, l = lensRect()
   const cx = (l.left + l.width / 2 - b.left) / k, cy = (l.top + l.width / 2 - b.top) / k, R = l.width / 2 / k
-  const far = Math.hypot(Math.max(cx, rd.offsetWidth - cx), Math.max(cy, rd.offsetHeight - cy)) + 4
+  // 판 밖 여백까지 덮도록 창 네 귀퉁이까지 잰다 (판만 덮으면 넓은 창에서 양옆이 검은 띠로 남는다)
+  const x0 = -b.left / k, y0 = -b.top / k, x1 = (innerWidth - b.left) / k, y1 = (innerHeight - b.top) / k
+  const far = Math.hypot(Math.max(cx - x0, x1 - cx), Math.max(cy - y0, y1 - cy)) + 4
   return { small: 'circle(' + R + 'px at ' + cx + 'px ' + cy + 'px)', big: 'circle(' + far + 'px at ' + cx + 'px ' + cy + 'px)' }
 }
 
@@ -59,6 +71,18 @@ export default function V2() {
   const [ring, setRing] = useState(false)
   const [jump, setJump] = useState(null)
   const [more, setMore] = useState(false)
+  // 오른쪽 위 섬: 리포트 조작 버튼이 들어갈 자리(acts), 리포트가 열리면 잠깐 펼쳐 보인다(peek)
+  const [acts, setActs] = useState(null)
+  const [peek, setPeek] = useState(false)
+  useEffect(() => {
+    if (!ring) { setPeek(false); return }
+    setPeek(true)
+    const t = setTimeout(() => setPeek(false), 2600)
+    // 펼쳐 보이는 중에 읽기 시작하면(휠·터치·키) 바로 접는다
+    const shut = () => setPeek(false), ev = ['wheel', 'touchmove', 'keydown']
+    ev.forEach(n => addEventListener(n, shut, { passive: true }))
+    return () => { clearTimeout(t); ev.forEach(n => removeEventListener(n, shut)) }
+  }, [ring])
   // 리포트에서 핀을 옮기면 새 자리 리포트가 다 될 때까지 지금 리포트를 그대로 둔다
   const [repin, setRepin] = useState(false)
   useEffect(() => { if (Z.ready) setRepin(false) }, [Z.ready])
@@ -104,7 +128,7 @@ export default function V2() {
     const rd = document.querySelector('.v2 .read')
     if (rd) {
       const c = lensClip(rd)
-      Object.assign(rd.style, { animation: 'none', transition: 'none', clipPath: c.small, opacity: 0 })
+      Object.assign(rd.style, { animation: 'none', transition: 'none', clipPath: c.small, opacity: 0, boxShadow: SPILL })
       setShown(true)
       await wait(40)
       rd.style.transition = 'opacity .45s'; rd.style.opacity = 1
@@ -113,18 +137,18 @@ export default function V2() {
       await wait(300)
       f.style.display = 'none'; setRing(true)
       await wait(620)
-      Object.assign(rd.style, { transition: '', clipPath: '' })
+      Object.assign(rd.style, { transition: '', clipPath: '', boxShadow: '' })
     } else { setShown(true); f.style.display = 'none' }
     setGone(true)
   }
   // 3 → 2: 리포트가 지도 원으로 접히고, 원이 제자리로 돌아간다
   const toPlaces = async () => {
-    setRing(false); setGone(false); to(2); setMore(false)
+    setRing(false); setGone(false); to(2); setMore(false); clearTimeout(endT.current); setEnd(false)
     const rd = document.querySelector('.v2 .read'), f = fly.current
     if (from.current) { f.style.transition = 'none'; f.style.transform = 'none'; f.style.display = 'block' }
     if (rd) {
       const c = lensClip(rd)
-      Object.assign(rd.style, { transition: 'none', clipPath: c.big }); rd.offsetWidth
+      Object.assign(rd.style, { transition: 'none', clipPath: c.big, boxShadow: SPILL }); rd.offsetWidth
       rd.style.transition = 'clip-path .6s ' + EI; rd.style.clipPath = c.small
       await wait(600)
       rd.style.transition = 'opacity .38s'; rd.style.opacity = 0
@@ -165,7 +189,24 @@ export default function V2() {
   })
   useEffect(() => { document.documentElement.dataset.step = STEPS[step - 1] }, [step])
   const ctx = { ...Z, what, place, budget, setBudget }
-  const onIdx = (i, n0) => { if (!busy.current && stepR.current >= 3) to(i >= n0 ? 4 : 3) }
+  // 자세히 끝에서: 추천 업종으로 같은 자리 다시 보기 · 다른 자리 · 처음으로 (리포트가 지도 원으로 접혀 돌아간다)
+  const onAgain = async (name, cats) => {
+    if (!cats?.length) cats = await catsFor(name).catch(() => [])
+    if (!cats.length) return
+    setWhat(cats.map(kindOf).find(Boolean) || { t: name, cat: cats[0], img: null }); setRepin(true)
+  }
+  const onPlaces = () => lock(toPlaces)
+  const onHome = () => lock(async () => { await toPlaces(); setS2(false); to(1); await wait(1000) })
+  // 자세히 마지막 문장에 닿으면 섬이 열려 다음 갈 곳(다시 보기·다른 자리·처음으로)을 보여 준다
+  const [end, setEnd] = useState(false)
+  const endT = useRef(0)
+  const onIdx = (i, n0, n) => {
+    // 마지막 문장이 자리 잡고 잠깐 머문 뒤에 연다
+    clearTimeout(endT.current)
+    if (i === n - 1 && i >= n0) endT.current = setTimeout(() => setEnd(true), 900); else setEnd(false)
+    if (!busy.current && stepR.current >= 3) to(i >= n0 ? 4 : 3) }
+  const navRef = useRef(null)
+  const onNudge = () => { const el = navRef.current; if (!el) return; el.classList.remove('nudge'); el.offsetWidth; el.classList.add('nudge') }
   return (
     <div className={'v2 s-' + STEPS[step - 1] + (s2 && step === 2 ? ' dark' : '')}>
       <div className="stage">
@@ -177,30 +218,35 @@ export default function V2() {
           <i className="pk-fly" ref={fly} />
         </div>
         {mount && (Z.ready || repin) && Z.report && <Read key={Z.report.query.lon + ',' + Z.report.query.lat + ',' + Z.report.query.cat} {...ctx} loading={!Z.ready} onRepin={onRepin} hidden={!shown} ring={ring} n={what.n}
-          jump={jump} onIdx={onIdx} onMore={() => setMore(true)} onBack={() => run(2)} />}
-        <div className={'pk-crumb' + (step >= 3 && ring ? ' on' : '')}>
-          <button onClick={() => run(1)}><i style={{ backgroundImage: what.img ? 'url(' + what.img + ')' : undefined }} /><b>{what.t}</b></button>
-          <span>›</span>
-          <button onClick={() => run(2)}><i style={{ backgroundImage: spot.img ? 'url(' + spot.img + ')' : undefined }} /><b>{spot.label}</b></button>
-        </div>
-        <div className="pk-dial" aria-label="단계">
-          <svg viewBox="0 0 80 900" aria-hidden="true">
-            <defs><filter id="pkg" x="-100%" y="-20%" width="300%" height="140%"><feGaussianBlur stdDeviation="5" /><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 20 -8" /></filter></defs>
-            <g filter="url(#pkg)" fill="currentColor">
-              {NAMES.map((_, i) => <circle key={i} cx="40" cy={380 + i * 60} r="5" />)}
-              <circle className="b2" cx="40" cy="380" r="8" style={{ transform: 'translateY(' + (step - 1) * 60 + 'px)' }} />
-              <circle className="b1" cx="40" cy="380" r="12" style={{ transform: 'translateY(' + (step - 1) * 60 + 'px)' }} />
-            </g>
-            <g fill="currentColor" opacity=".55">{NAMES.map((_, i) => <circle key={i} cx="40" cy={380 + i * 60} r="4" />)}</g>
-          </svg>
-          {NAMES.map((t, i) => (
-            <button key={t} style={{ top: 380 + i * 60 }} onClick={e => { e.currentTarget.blur(); run(i + 1) }} aria-label={t} aria-current={step === i + 1}>
-              <span className={step === i + 1 ? 'on' : ''}>{t}</span>
-            </button>
-          ))}
-        </div>
+          jump={jump} onIdx={onIdx} onMore={() => setMore(true)} onBack={() => run(2)} acts={acts} onAgain={onAgain} onPlaces={onPlaces} onHome={onHome} onNudge={onNudge} />}
+        {/* 오른쪽 위 섬: 단계(업종·자리·리포트·자세히). 리포트에선 올리면 펼쳐져 고른 업종›자리와 지도 조작이 나온다 */}
+        <nav ref={navRef} onAnimationEnd={e => e.currentTarget.classList.remove('nudge')} className={'isl' + (step >= 3 ? ' lft' : '') + (step >= 3 && ring ? ' rep' : '') + (peek ? ' peek' : '') + (step >= 3 && ring && end ? ' end' : '')} aria-label="단계">
+          <div className="isl-bar">
+            <span className="isl-av" aria-hidden="true">
+              <i style={{ backgroundImage: what.img ? 'url(' + what.img + ')' : undefined }} />
+              <i style={{ backgroundImage: spot.img ? 'url(' + spot.img + ')' : undefined }} />
+            </span>
+            <div className="isl-steps" style={{ '--i': step - 1 }}>
+              <i className="isl-hl" aria-hidden="true" />
+              {NAMES.map((t, i) => (
+                <button key={t} className={step === i + 1 ? 'on' : ''} onClick={e => { e.currentTarget.blur(); run(i + 1) }} aria-current={step === i + 1 ? 'step' : undefined}>{t}</button>
+              ))}
+            </div>
+          </div>
+          <div className="isl-more">
+            <div>
+              <div className="isl-crumb">
+                <button onClick={() => run(1)}><i style={{ backgroundImage: what.img ? 'url(' + what.img + ')' : undefined }} /><b>{what.t}</b></button>
+                <span>›</span>
+                <button onClick={() => run(2)}><i style={{ backgroundImage: spot.img ? 'url(' + spot.img + ')' : undefined }} /><b>{spot.label}</b></button>
+              </div>
+              <div className="isl-acts" ref={setActs} />
+            </div>
+          </div>
+        </nav>
       </div>
       {more && Z.ready && <More {...ctx} onBack={() => setMore(false)} />}
+      {INTRO_KIND && <Intro kind={INTRO_KIND} />}
     </div>
   )
 }
