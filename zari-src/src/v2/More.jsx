@@ -3,6 +3,7 @@ import { useFacts } from './facts.js'
 import { pp, fmt } from './data.js'
 import { plan } from '../Report.jsx'
 import { words } from './write.jsx'
+import { BrandMark } from '../brands.jsx'
 
 // 자세히: 900 높이 섹션들. 왼쪽 문장, 오른쪽 그림 (그림 좌표는 740×900 상자 안, 판 기준 x = 700 + x)
 // 같은 문장·그림을 리포트(Read)에서도 이어서 쓴다 → moreParts
@@ -252,7 +253,7 @@ export function moreParts(F) {
       {n0 && <> 가장 가까운 곳은 <b>{n0.dist}m</b> 떨어진 {pp(nm0, '이에요', '예요')}.</>}
       {near.length > 0 && <> 프랜차이즈는 {Math.round((S.fr / near.length) * 100)}%예요.</>}</>,
       pic: <ol className="near">
-        {near.slice(0, 8).map((n, j) => <li key={j} style={{ top: 194 + j * 64, '--j': j }}><i className="bd" /><span>{n.name || W}</span><em>{n.floor ? n.floor + '층' : '층 모름'}</em><b>{n.dist}m</b></li>)}
+        {near.slice(0, 8).map((n, j) => <li key={j} style={{ top: 194 + j * 64, '--j': j }}><BrandMark name={n.name} dot={<i className="bd" />} /><span>{n.name || W}</span><em>{n.floor ? n.floor + '층' : '층 모름'}</em><b>{n.dist}m</b></li>)}
         {near.length > 8 && <li className="etc" style={{ top: 194 + 8 * 64, '--j': 8 }}>그 밖에 {near.length - 8}곳 더</li>}
       </ol> },
     altPart(F),

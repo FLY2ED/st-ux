@@ -45,7 +45,3 @@ export function mergeDemo(S, name) {
 export const DEMO = mergeDemo(S)
 export const setDemo = (S2, name) => { for (const k of Object.keys(DEMO)) delete DEMO[k]; Object.assign(DEMO, mergeDemo(S2, name)) }
 export const BASE_SEOUL = S
-
-// 프랜차이즈 브랜드 (이름 앞부분으로 찾음)
-export const BRANDS = ['스타벅스', '투썸', '이디야', '메가엠지씨', '컴포즈', '빽다방', '공차', '더벤티', '설빙', '쥬씨', '커피마마', '떼루와']
-export const BRAND_NAME = { 메가엠지씨: '메가커피', 투썸: '투썸플레이스' }

@@ -4,7 +4,8 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { createRoot } from 'react-dom/client'
 import { Pin } from './pin.jsx'
 import { camState } from './PixelMap.jsx'
-import { DEMO, BRANDS, BRAND_NAME } from './demo.js'
+import { DEMO } from './demo.js'
+import { brandOf } from './brands.jsx'
 import { MOVE_MAX } from './place.js'
 import { popCells } from './extra.js'
 
@@ -809,12 +810,12 @@ function ShopCard({ sel, report, onClose }) {
   if (sel.cafe != null) {
     const s = report.competitors[sel.cafe]
     ;({ name, floor, x, y } = s); cat = Q.what
-    const b = BRANDS.find(b => name.startsWith(b))
+    const b = brandOf(name)
     // 가게 하나의 매출은 공개 자료가 없어 붙이지 않고, 주변 상권 같은 업종 평균만 보여 준다
     const SA = DEMO.sales
     extra = (
       <>
-        <div className="sc-row"><span>구분</span><b>{b ? '프랜차이즈 · ' + (BRAND_NAME[b] || b) : '개인 가게'}</b></div>
+        <div className="sc-row"><span>구분</span><b>{b ? '프랜차이즈 · ' + b.name : '개인 가게'}</b></div>
         {!SA.none && <div className="sc-row"><span>주변 같은 업종 평균</span><b className="m">월 {SA.month.toLocaleString()}만</b></div>}
         <p className="sc-note">이 가게 매출은 공개되지 않아요{SA.none ? '' : ` · 주변 상권 ${SA.stores}곳 평균`}</p>
       </>

@@ -337,6 +337,7 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0}
 .ins .w li .bd{background:none;box-shadow:inset 0 0 0 2px var(--ink)}
 .near li .bd{position:absolute;left:-30px;top:26px;width:12px;height:12px;border-radius:50%;background:var(--gray)}
 .near li:first-child .bd{background:var(--ink)}
+.near li .lg{position:absolute;left:-44px;top:14px;width:36px;height:36px;border-radius:9px;background:#fff;object-fit:contain;box-shadow:0 0 0 1px var(--line)}
 /* 점그림: 섹션이 보이면 옅은 칸이 먼저 깔리고, 진한 점이 줄마다 한 칸씩 차오른 뒤 값이 뜬다. 나갈 땐 지연 없이 바로 접힌다 */
 .pip .row i,.col i,.pgrid i,.calc .grid i{scale:0;transition:scale .55s cubic-bezier(.34,1.56,.64,1)}
 .pip .row i.e,.col i.e{transition:scale .35s var(--ease)}

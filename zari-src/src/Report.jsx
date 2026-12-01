@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { DEMO, BRANDS, BRAND_NAME } from './demo.js'
+import { DEMO } from './demo.js'
+import { brandOf, BrandMark } from './brands.jsx'
 import Wheel from './Wheel.jsx'
 import { Cols, Line, Radar, Split, Rows } from './charts.jsx'
 import { shortAddr } from './LineMap.jsx'
@@ -33,8 +34,8 @@ export function useStats(report, radius) {
     // 브랜드: 이름 앞부분으로 찾음
     const brand = {}
     for (const s of near) {
-      const b = BRANDS.find(b => s.name.startsWith(b))
-      if (b) brand[BRAND_NAME[b] || b] = (brand[BRAND_NAME[b] || b] || 0) + 1
+      const b = brandOf(s.name)
+      if (b) brand[b.name] = (brand[b.name] || 0) + 1
     }
     const fr = Object.values(brand).reduce((a, b) => a + b, 0)
     return { total: inR.length, count, share: inR.length ? count / inR.length : 0, top, near, floors, brand: Object.entries(brand).sort((a, b) => b[1] - a[1]), fr }
@@ -288,7 +289,7 @@ export default function Report({ report, bld, budget, setBudget, radius, active,
         <ol className="near">
           {list.map(s => (
             <li key={s.i} className={active === s.i ? 'on' : ''} onMouseEnter={() => setActive(s.i)} onMouseLeave={() => setActive(null)} onClick={() => pick(s.i)}>
-              <i className="dot" /><span className="nm">{s.name}</span><span className="fl">{floorTxt(s.floor)}</span><b className="m">{s.dist}M</b>
+              <BrandMark name={s.name} dot={<i className="dot" />} /><span className="nm">{s.name}</span><span className="fl">{floorTxt(s.floor)}</span><b className="m">{s.dist}M</b>
             </li>
           ))}
         </ol>
