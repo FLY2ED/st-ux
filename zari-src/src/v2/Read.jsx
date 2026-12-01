@@ -5,6 +5,9 @@ import { BUDGETS, fits } from '../Report.jsx'
 import { words } from './write.jsx'
 import { moreParts } from './More.jsx'
 import { ringDots } from './Pick.jsx'
+import { reverse, inSeoul } from '../search.js'
+import { shortAddr } from '../LineMap.jsx'
+import { Pin } from '../pin.jsx'
 
 // 문장 + 원 지도. 문장이 바뀌면 원 안 지도도 그 문장에 맞는 층으로 바뀐다
 const TABS = [['bcol', null, -118], ['shops', '모든 가게', -99], ['flow', '생활인구', -81], ['place', '역·학교', -62]]
@@ -50,7 +53,7 @@ function lensDots(lens, box, n) {
 }
 
 export default function Read(ctx) {
-  const { report, bld, budget, setBudget, hidden, veil, onBack, ring, n = 0, jump, onIdx } = ctx
+  const { report, bld, budget, setBudget, hidden, veil, onBack, ring, n = 0, jump, onIdx, onRepin, loading } = ctx
   const F = useFacts(ctx)
   // 리포트 문장 뒤로 자세히 문장이 이어진다. 그때는 원 지도 대신 오른쪽에 그 문장의 그림
   const P0 = paras(F), last = P0[P0.length - 1]
@@ -62,6 +65,9 @@ export default function Read(ctx) {
   const lock = useRef(0)
   // 예산 칩: 문장 속 칩을 누르면 그 아래에 처음 드는 돈 · 매달 내는 돈 고르기가 열린다
   const [bop, setBop] = useState(null)
+  // 핀 옮기기 상태 { lon, lat, d, seoul, at, go }
+  const [pin, setPin] = useState(null)
+  const pinOn = !!pin
   const rootRef = useRef(null)
   const openBudget = el => {
     const b = rootRef.current.getBoundingClientRect(), k = b.width / rootRef.current.offsetWidth || 1, r = el.getBoundingClientRect()
@@ -81,7 +87,7 @@ export default function Read(ctx) {
   // 업종 사진 원의 바깥 점 고리가 지도 원 둘레에 그대로 남는다
   const dots = useMemo(() => ringDots(n).filter(p => p.k === 3), [n])
   useEffect(() => {
-    if (hidden) return
+    if (hidden || pin) return
     const on = e => {
       if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') { go(i + 1); e.preventDefault() }
       else if (e.key === 'ArrowUp' || e.key === 'PageUp') { go(i - 1); e.preventDefault() }
@@ -89,7 +95,44 @@ export default function Read(ctx) {
     addEventListener('keydown', on)
     return () => removeEventListener('keydown', on)
   })
+  // 핀 옮기기: 원 가운데 핀은 그대로 두고 지도를 끌어 새 자리를 맞춘다. 고르면 그 자리로 리포트를 다시 만든다
+  const Q = report.query
+  useEffect(() => {
+    const map = window.__map
+    if (!pinOn || !map) return
+    const kx = 111320 * Math.cos((Q.lat * Math.PI) / 180), ky = 110540
+    let seq = 0, t = 0
+    map.scrollZoom.enable()
+    const move = () => {
+      const c = map.getCenter()
+      setPin(p => p && { ...p, lon: c.lng, lat: c.lat, d: Math.round(Math.hypot((c.lng - Q.lon) * kx, (c.lat - Q.lat) * ky)), seoul: inSeoul(c.lng, c.lat) })
+    }
+    const end = () => {
+      move()
+      clearTimeout(t)
+      const id = ++seq, c = map.getCenter()
+      setPin(p => p && { ...p, at: null })
+      t = setTimeout(() => reverse(c.lng, c.lat).then(r => { if (id === seq) setPin(p => p && { ...p, at: r }) }), 250)
+    }
+    map.on('move', move); map.on('moveend', end)
+    const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setPin(null) } }
+    addEventListener('keydown', key, true)
+    return () => {
+      seq++; clearTimeout(t)
+      map.off('move', move); map.off('moveend', end)
+      removeEventListener('keydown', key, true)
+      if (!map.__repin) { map.scrollZoom.disable(); map.easeTo({ center: [Q.lon, Q.lat], duration: 600 }) }
+    }
+  }, [pinOn])
+  const startPin = () => { setBop(null); setPin({ lon: Q.lon, lat: Q.lat, d: 0, seoul: true, at: { address: Q.address, near: Q.near, dong: Q.dong } }) }
+  const usePin = () => {
+    if (!pin?.at || !pin.seoul || pin.d < 5 || pin.go) return
+    if (window.__map) window.__map.__repin = true
+    setPin({ ...pin, go: true })
+    onRepin?.({ ...pin.at, lon: pin.lon, lat: pin.lat })
+  }
   const wheel = e => {
+    if (pin) return
     const now = performance.now()
     if (now - lock.current < 650 || Math.abs(e.deltaY) < 6) return
     lock.current = now
@@ -155,7 +198,7 @@ export default function Read(ctx) {
   }, [i, hidden])
   const ctl = { layer, d3: mode !== 'flat', sat: mode === 'sat', fk: cur.fk || 'both', home: i, look: wide, off: hidden || veil }
   return (
-    <div ref={rootRef} className={'read' + (wide ? ' wide' : '') + (hidden ? ' off' : '') + (cur.vis ? ' pics' : '') + (ring ? ' ringon' : '')} onWheel={wheel}>
+    <div ref={rootRef} className={'read' + (pin ? ' pinning' : '') + (wide ? ' wide' : '') + (hidden ? ' off' : '') + (cur.vis ? ' pics' : '') + (ring ? ' ringon' : '')} onWheel={wheel}>
       <div className="paras" aria-live="polite" {...touch}>
         {P.map((p, j) => {
           const d = j - i, o = {}
@@ -188,6 +231,20 @@ export default function Read(ctx) {
         <svg className="dring" viewBox="-387 -387 774 774" aria-hidden="true">{dots.map((p, j) => <circle key={j} cx={p.x * 381 / 272} cy={p.y * 381 / 272} r="2.1" opacity={p.f ? .15 : 1} />)}</svg>
         {/* 넓게 보기 덮개: 가장자리가 구름처럼 일렁이는 흰 막. 바깥에서부터 안으로 스르륵 덮인다 */}
         <i className="veil">{veilImg && <img src={veilImg} alt="" />}</i>
+        {pin && (
+          <div className="epin" aria-hidden="true"><Pin size={30} /><i /></div>
+        )}
+        {pin && (
+          <div className="pinbar" role="dialog" aria-label="핀 옮기기">
+            <span className="pt">지도를 끌어 핀 아래에 새 자리를 맞추세요{TOUCH ? '' : ' · 휠로 확대'}</span>
+            <b>{!pin.seoul ? '서울 밖이에요' : pin.at ? shortAddr(pin.at.address) : '주소 찾는 중…'}</b>
+            <em>{pin.go ? '새 자리 리포트를 만드는 중…' : pin.d < 5 ? '지금 자리' : '원래 자리에서 ' + (pin.d < 1000 ? pin.d + 'm' : (pin.d / 1000).toFixed(1) + 'km')}</em>
+            <span className="pb">
+              <button className="ok" onClick={usePin} disabled={!pin.at || !pin.seoul || pin.d < 5 || pin.go || loading}>이 자리로 보기</button>
+              <button onClick={() => setPin(null)} disabled={pin.go}>취소</button>
+            </span>
+          </div>
+        )}
         <p className="look">{free ? '끌어서 둘러보기 · 휠로 확대' : TOUCH ? '끌어서 옮기기 · 두 손가락으로 돌리기' : '끌어서 옮기기 · 오른쪽 버튼으로 끌면 ' + (mode === 'flat' ? '돌려요' : '돌리고 기울여요')}</p>
         <div className="ring" role="group" aria-label="지도에 보이는 것">
           {TABS.map(([k, t, a]) => (
@@ -208,6 +265,7 @@ export default function Read(ctx) {
       <div className="bridge" ref={br} aria-hidden="true" />
       <div className="ctrls">
         <button onClick={onBack}>← 원으로 돌아가기</button>
+        {!cur.vis && !pin && <button onClick={startPin}>핀 옮기기 ↗</button>}
         {!cur.vis && <button onClick={toggleWide}>{wide ? '작게 보기 ↙' : '넓게 보기 ↗'}</button>}
         {cur.vis && <button onClick={() => go(P0.length - 1)}>↑ 지도로</button>}
       </div>

@@ -3,6 +3,7 @@ import { strip, useZari } from './data.js'
 import Pick, { kindOf, spotOf, DEF_SPOT } from './Pick.jsx'
 import Read from './Read.jsx'
 import More from './More.jsx'
+import { shortAddr } from '../LineMap.jsx'
 
 // 화면은 1440×900 판 하나를 창 크기에 맞춰 줄이고 늘린다 (--k)
 function useScale() {
@@ -58,6 +59,13 @@ export default function V2() {
   const [ring, setRing] = useState(false)
   const [jump, setJump] = useState(null)
   const [more, setMore] = useState(false)
+  // 리포트에서 핀을 옮기면 새 자리 리포트가 다 될 때까지 지금 리포트를 그대로 둔다
+  const [repin, setRepin] = useState(false)
+  useEffect(() => { if (Z.ready) setRepin(false) }, [Z.ready])
+  const onRepin = p => {
+    const label = /역$|입구$/.test(p.near || '') ? p.near : shortAddr(p.address)
+    setSpot({ ...p, label, img: null }); setPlace(strip(p)); setRepin(true)
+  }
   const busy = useRef(false), fly = useRef(null), pk = useRef(null), from = useRef(null)
   const stepR = useRef(step)
   const to = x => { stepR.current = x; setStep(x) }
@@ -168,7 +176,7 @@ export default function V2() {
             onPlace={(p, el, img) => lock(toRead, p, el, img)} onBack={() => run(1)} />
           <i className="pk-fly" ref={fly} />
         </div>
-        {mount && Z.ready && <Read {...ctx} hidden={!shown} ring={ring} n={what.n}
+        {mount && (Z.ready || repin) && Z.report && <Read key={Z.report.query.lon + ',' + Z.report.query.lat + ',' + Z.report.query.cat} {...ctx} loading={!Z.ready} onRepin={onRepin} hidden={!shown} ring={ring} n={what.n}
           jump={jump} onIdx={onIdx} onMore={() => setMore(true)} onBack={() => run(2)} />}
         <div className={'pk-crumb' + (step >= 3 && ring ? ' on' : '')}>
           <button onClick={() => run(1)}><i style={{ backgroundImage: what.img ? 'url(' + what.img + ')' : undefined }} /><b>{what.t}</b></button>

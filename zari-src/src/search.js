@@ -1,7 +1,7 @@
 // 주소·장소 이름 찾기: 카카오 JS 키가 있으면 카카오 지도 검색, 없으면 키 없는 Photon(OpenStreetMap)
 const KEY = import.meta.env.VITE_KAKAO_KEY
 const SEOUL = [126.76, 37.42, 127.19, 37.71]
-const inSeoul = (lon, lat) => lon > SEOUL[0] && lon < SEOUL[2] && lat > SEOUL[1] && lat < SEOUL[3]
+export const inSeoul = (lon, lat) => lon > SEOUL[0] && lon < SEOUL[2] && lat > SEOUL[1] && lat < SEOUL[3]
 
 let kakao
 const loadKakao = () => (kakao ??= new Promise((ok, no) => {

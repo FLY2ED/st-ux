@@ -576,3 +576,26 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0}
   .pk-dial,.pk-crumb{display:none}
 }
 @media (prefers-reduced-motion:reduce){.pk *{transition-duration:.01s!important;transition-delay:0s!important}}
+
+/* 핀 옮기기: 원 가운데 고정 핀 + 아래 막대 */
+.epin{position:absolute;left:50%;top:50%;z-index:3;pointer-events:none;color:#fff;filter:drop-shadow(0 3px 0 rgba(20,24,34,.45))}
+.epin svg{position:absolute;left:-12.5px;bottom:4px;display:block;animation:epin .45s var(--ease) both}
+.epin i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 2px #fff}
+@keyframes epin{from{transform:translateY(-18px);opacity:0}}
+.read.pinning .lens .look,.read.pinning .lens .dring{opacity:0!important}
+.read.pinning .disc{cursor:grab}
+.read.pinning .disc:active{cursor:grabbing}
+.pinbar{position:absolute;z-index:5;left:50%;bottom:11%;transform:translateX(-50%);width:72%;display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px;justify-content:center;text-align:center;font-size:15px;color:#fff;text-shadow:0 0 8px rgba(20,24,36,.95),0 0 2px rgba(20,24,36,.9);animation:fade .4s var(--ease) both}
+.pinbar .pt{width:100%;font-size:13px;opacity:.75}
+.pinbar b{font-weight:600}
+.pinbar em{font-style:normal;opacity:.75}
+.pinbar .pb{width:100%;display:flex;justify-content:center;gap:10px;margin-top:6px;text-shadow:none}
+.pinbar button{font-weight:500;font-size:14px;color:var(--ink);background:#fff;border-radius:999px;padding:7px 16px;transition:opacity .2s}
+.pinbar button:hover:not(:disabled){opacity:.85}
+.pinbar button.ok{color:#fff;background:var(--blue)}
+.pinbar button:disabled{opacity:.4;cursor:default}
+@media (max-width:760px){
+  .pinbar{width:84%;bottom:8%;font-size:13px;gap:2px 10px}
+  .pinbar .pt{font-size:11px}
+  .pinbar button{font-size:12px;padding:5px 12px}
+}
