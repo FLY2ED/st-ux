@@ -150,7 +150,7 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0}
 .read{position:absolute;inset:0;background:var(--bg);animation:fade .7s var(--ease) both}
 .read.off{visibility:hidden;animation:none}
 .paras{position:absolute;z-index:3;left:72px;top:330px;width:470px}
-.para{position:absolute;left:0;top:0;width:100%;margin:0;font-size:30px;line-height:1.45;letter-spacing:-.015em;font-weight:400;color:var(--ink);word-break:keep-all;opacity:0;transform:translateY(120px);pointer-events:none;transition:transform .9s var(--ease),opacity .6s}
+.para{position:absolute;left:0;top:0;width:100%;margin:0;font-size:30px;line-height:1.32;letter-spacing:-.015em;font-weight:400;color:var(--ink);word-break:keep-all;opacity:0;transform:translateY(120px);pointer-events:none;transition:transform .9s var(--ease),opacity .6s}
 .para[data-d="0"]{opacity:1;transform:none;pointer-events:auto}
 .para[data-d="1"]{opacity:1;transform:translateY(300px);pointer-events:auto;cursor:pointer}
 .para[data-d="-1"]{opacity:1;transform:translateY(calc(-100% - 140px));pointer-events:auto;cursor:pointer}
@@ -270,7 +270,7 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0}
 .more .back{position:fixed;left:72px;top:40px;z-index:6;font-size:28px;font-weight:500;color:var(--ink);zoom:var(--k)}
 .pg{zoom:var(--k);width:1440px;margin:0 auto}
 .more section{position:relative;height:900px;scroll-snap-align:start}
-.more .txt{position:absolute;left:72px;top:450px;width:455px;transform:translateY(-50%);margin:0;font-size:30px;line-height:1.45;letter-spacing:-.015em;font-weight:400;color:var(--ink);word-break:keep-all}
+.more .txt{position:absolute;left:72px;top:450px;width:455px;transform:translateY(-50%);margin:0;font-size:30px;line-height:1.32;letter-spacing:-.015em;font-weight:400;color:var(--ink);word-break:keep-all}
 .more .txt b{color:var(--ink);font-weight:600}
 .more .txt h3{margin:0;font-size:30px;font-weight:600;color:var(--ink)}
 .more .txt p{margin:0}
@@ -619,7 +619,7 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0}
 .isl-crumb>span{color:rgba(247,247,247,.4)}
 .isl-acts{padding:0}
 /* 한 문장씩 줄을 바꾸고, 문장 사이를 조금 띄운다 */
-.sb{display:block;height:.3em}
+.sb{display:block;height:.15em}
 .v2.dark .isl{box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .v2.dark .brand{color:var(--bg)}.brand{transition:color .4s}
 @media (max-width:760px){

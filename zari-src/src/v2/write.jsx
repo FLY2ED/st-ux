@@ -34,12 +34,15 @@ export function words(children, out) {
     else if (b > a && toks[b].length <= 4) glue.add(b)
     a = b + 1
   }
+  // 문장이 끝나면 줄을 바꾸므로, 그 뒤 공백을 붙이면 새 줄 맨 앞에 빈칸이 남는다
+  for (const j of [...glue]) if (j > 0 && /[.!?]$/.test(toks[j - 1])) glue.delete(j)
   const walk = c => Children.map(c, ch => {
     if (typeof ch === 'string' || typeof ch === 'number') {
       // 문장이 끝나는 낱말 뒤엔 줄을 바꿔 한 문장씩 읽히게 한다
+      // "백반/한정식"처럼 빗금 뒤에서 끊기지 않게 단어 잇기 문자(U+2060)를 넣는다
       return String(ch).split(/(\s+)/).map((w, i) => (!w ? w : /^\s+$/.test(w) ? (glue.has(n) ? '\u00A0' : w) : /[.!?]$/.test(w) && n < N - 1
-        ? <Fragment key={i}><span className="wd" style={{ '--w': n++ }}>{w}</span><i className="sb" /></Fragment>
-        : <span key={i} className="wd" style={{ '--w': n++ }}>{w}</span>))
+        ? <Fragment key={i}><span className="wd" style={{ '--w': n++ }}>{w.replace(/\//g, '/\u2060')}</span><i className="sb" /></Fragment>
+        : <span key={i} className="wd" style={{ '--w': n++ }}>{w.replace(/\//g, '/\u2060')}</span>))
     }
     if (isValidElement(ch)) return ch.type === Fragment ? walk(ch.props.children) : cloneElement(ch, {}, walk(ch.props.children))
     return ch
