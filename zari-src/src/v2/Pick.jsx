@@ -152,7 +152,12 @@ export default function Pick({ open, picked, gone, active, what, onKind, onPlace
         {!list.length && <li className="on"><span style={{ opacity: .4 }}>찾는 업종이 없어요</span></li>}
       </ul>
       {n != null && <p className="pk-pill"><Roll v={n} />서울 {kind.t} 가게<span className="key"><i />하나 = {DOT_UNIT}곳</span></p>}
-      <label className="pk-lede"><input ref={inp} value={q} onChange={e => setQ(e.target.value)} placeholder="무엇을 차릴까요" aria-label="업종 찾기" /></label>
+      <div className="pk-about">
+        <b>서울에서 가게 차릴 자리 찾기</b>
+        <p>업종과 자리를 고르면, 걸어서 5분 안의 같은 업종 가게·매출·지나가는 사람·빈 가게·드는 돈을 서울시 공공 데이터로 한 번에 보여 줘요.</p>
+        <ol><li>업종 고르기</li><li>자리 고르기</li><li>리포트 읽기</li></ol>
+      </div>
+      <label className="pk-lede"><input ref={inp} value={q} onChange={e => setQ(e.target.value)} placeholder="무엇을 차릴까요 · 업종 이름으로 찾기" aria-label="업종 찾기" /></label>
       <p className="pk-hint">휠로 넘기기 · 사진 원 누르기</p>
 
       <div className={'pk-c2' + (hv >= 0 ? ' hv' : '') + (picked ? ' picked' : '')}>

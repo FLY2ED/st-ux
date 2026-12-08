@@ -539,6 +539,14 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0}
 .pk-lede input{width:100%;font-size:14px;color:var(--ink);padding:8px 0;border-bottom:1px solid transparent;transition:border-color .2s}
 .pk-lede input::placeholder{color:var(--ink);opacity:1}
 .pk-lede input:focus{border-bottom-color:var(--line)}
+/* 첫 화면 설명: 로고 아래 왼쪽 빈 곳 */
+.pk-about{position:absolute;left:calc(44px - var(--ex,0px));top:calc(92px - var(--ey,0px));width:250px;color:var(--ink)}
+.pk-about b{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.pk-about p{margin:10px 0 0;font-size:13px;line-height:1.65;color:var(--gray);word-break:keep-all}
+.pk-about ol{margin:14px 0 0;padding:0;list-style:none;display:flex;gap:6px;font-size:12px;color:var(--ink);counter-reset:s}
+.pk-about li{counter-increment:s;white-space:nowrap}
+.pk-about li::before{content:counter(s) " ";font-weight:600}
+.pk-about li+li::before{content:"→  " counter(s) " "}
 .pk-hint{position:absolute;right:calc(96px - var(--ex,0px));bottom:calc(38px - var(--ey,0px));margin:0;font-size:13px;color:var(--gray)}
 /* 자리: 업종 사진 원이 어두운 화면 전체로 커진다 */
 .pk-c2{position:absolute;inset:0;z-index:10;background:var(--ink);box-shadow:0 0 0 calc(var(--ex,0px) + var(--ey,0px) + 40px) var(--ink);color:var(--bg);clip-path:circle(240px at 560px 450px);opacity:0;pointer-events:none;transition:clip-path .9s var(--EI),opacity 0s .9s}
@@ -626,6 +634,7 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0}
 .v2.dark .brand{color:var(--bg)}.brand{transition:color .4s}
 @media (max-width:760px){
   .pk{transform:scale(var(--pk));transform-origin:0 0}
+  .pk-about{display:none}
   .isl,.isl.lft{left:16px;right:16px;top:auto;bottom:14px;width:auto!important;padding:4px;border-radius:20px!important}
   .isl::before,.isl::after{display:none}
   .isl-bar,.isl-crumb{display:none}
@@ -757,7 +766,7 @@ html[data-intro=out] .v2 .pk-fan li:nth-child(10) span{animation-delay:0.53s}
 html[data-intro=out] .v2 .pk-fan li:nth-child(11) span{animation-delay:0.58s}
 html[data-intro=out] .v2 .pk-fan li:nth-child(12) span{animation-delay:0.63s}
 html[data-intro=out] .v2 .pk-pill{animation:pillIn .7s .35s cubic-bezier(.34,1.3,.64,1) both}
-html[data-intro=out] .v2 :is(.pk-lede,.pk-hint){animation:inUp .6s .55s cubic-bezier(.22,1,.36,1) both}
+html[data-intro=out] .v2 :is(.pk-lede,.pk-hint,.pk-about){animation:inUp .6s .55s cubic-bezier(.22,1,.36,1) both}
 html[data-intro=out] .v2 .isl{animation:islIn .9s .2s cubic-bezier(.34,1.25,.64,1) both;transform-origin:50% 0}
 html[data-intro=out] .v2 .isl-bar>*{animation:inFade .4s .65s both}
 @keyframes inFade{from{opacity:0}}

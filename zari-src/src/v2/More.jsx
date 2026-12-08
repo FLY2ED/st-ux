@@ -231,7 +231,7 @@ export function moreParts(F) {
   }
   const IG = D.insight ? D.insight.good.map(ins) : [], IW = D.insight ? D.insight.warn.map(ins) : []
   const more = [
-    qs && { id: 'sales', txt: <>{W} 1곳은 한 달에 평균 <b>{fmt(SA.month)}만 원</b>을 벌어요. 서울 평균 {fmt(SA.seoul)}만 원보다 <b>{SA.month >= SA.seoul ? '많고' : '적고'}</b>,
+    qs && { id: 'sales', txt: <>{W} 1곳의 한 달 매출은 평균 <b>{fmt(SA.month)}만 원</b>이에요(비용을 빼기 전 금액). 서울 평균 {fmt(SA.seoul)}만 원보다 <b>{SA.month >= SA.seoul ? '많고' : '적고'}</b>,
       {SA.grow != null ? <> 1년 전보다 <b>{Math.abs(SA.grow)}% {SA.grow >= 0 ? '늘었어요' : '줄었어요'}</b>.</> : <> 분기마다 조금씩 오르내려요.</>}</>,
       pic: <><Head y={100} t={'1곳 월평균 매출 · ' + W} b={fmt(SA.month) + '만'} s={'서울 ' + fmt(SA.seoul) + '만'} /><Cols cols={qI} u={qU} slots={qSlots} base={660} /><Note y={712}>분기별 매출 · 최근 2년 평균 100 기준 · 점 하나 {qU}</Note></> },
     FL?.hours && { id: 'flow', txt: <>하루 <b>{fmt(FL.day)}명</b>이 지나가요.{FL.seoul ? <> 서울 상권 평균 {fmt(FL.seoul)}명보다 <b>{near1(FL.day, FL.seoul)}</b>,</> : null} 가장 붐비는 때는 <b>{when(FL.peak)}</b>예요.</>,
@@ -253,7 +253,7 @@ export function moreParts(F) {
           <Pips rows={[['', o, '+' + o, true]]} u={cU} y={0} k0={r * 2} rest={false} /><Pips rows={[[' ', c, '−' + c]]} u={cU} y={36} hollow k0={r * 2 + 1} rest={false} /></div>)}
         {sv?.s && <><Note y={460}>살아남은 비율 · 주변 상권 {W} · 점 하나 {sU}%</Note><Pips rows={sv.s.filter(x => x[1] != null).map(([t, v]) => [t, v, v + '%', t === '3년'])} u={sU} slots={Math.min(20, Math.round(100 / sU))} y={505} gap={46} k0={8} />
           {s3?.[2] != null && <Note y={660}>3년 · 서울 {s3[2]}%</Note>}</>}</> },
-    P && { id: 'cost', txt: P.R && P.profit != null ? <>10평이면 월세는 <b>{fmt(P.R[1][1])}만 원</b>쯤이에요. 하루 110명이 오면 한 달에 <b>{P.profit >= 0 ? fmt(P.profit) + '만 원이 남고' : fmt(-P.profit) + '만 원이 모자라고'}</b>,
+    P && { id: 'cost', txt: P.R && P.profit != null ? <>10평이면 월세는 <b>{fmt(P.R[1][1])}만 원</b>쯤이에요. 하루 110명이 오면 재료비·월세·인건비를 빼고 한 달에 <b>{P.profit >= 0 ? fmt(P.profit) + '만 원이 남고' : fmt(-P.profit) + '만 원이 모자라고'}</b>,
       {P.be ? <> <b>{P.be}명보다 적으면</b> 손해예요.</> : null} 오른쪽 값을 바꿔 볼 수 있어요.</>
       : <>10평에 1명 {fmt(6800)}원, 하루 110명이면 한 달 매출은 <b>{fmt(P.sales)}만 원</b>이에요. 처음 드는 돈은 <b>{fmt(P.total)}만 원</b>이에요.</>,
       pic: <Calc /> },

@@ -88,7 +88,7 @@ export function paras(F) {
     ...(near[0] ? [['가장 가까운 ' + pp(W, '은', '는') + ' '], [near[0].dist + 'm', 'k'], [' 거리에 있어요.']] : []),
   ] })
   if (!D.sales.none) out.push({ id: 'sales', layer: 'flow', segs: [
-    ['주변 ' + pp(W, '은', '는') + ' 한 달에 평균 '], [fmt(D.sales.month) + '만 원', 'k'], ['을 벌어요. 서울 평균 ' + fmt(D.sales.seoul) + '만 원보다 '],
+    ['주변 ' + W + ' 1곳의 한 달 '], ['매출', 'k'], ['은 평균 '], [fmt(D.sales.month) + '만 원', 'k'], ['이에요(비용을 빼기 전 금액). 서울 평균 ' + fmt(D.sales.seoul) + '만 원보다 '],
     [D.sales.month >= D.sales.seoul ? '많고' : '적고', 'k'],
     ...(F.vacOk ? [[', 방학이 낀 1·3분기엔 '], [D.sales.vac + '%쯤 줄어요', 'k'], ['.']] : [[', 하루 유동인구는 '], [fmt(D.flow.day) + '명', 'k'], ['이에요.']]),
   ] })
@@ -102,8 +102,8 @@ export function paras(F) {
   const eok = v => (v >= 10000 ? (v / 10000).toFixed(1).replace(/\.0$/, '') + '억 원' : fmt(Math.round(v / 100) * 100) + '만 원')
   out.push({ id: 'cost', layer: 'bcol', fk: 'empty', segs: [
     ['10평 기준 처음 드는 돈은 '], [eok(P.total), 'k'], ['. '],
-    ...(P.K && P.profit > 0 ? [['매달 '], [fmt(P.profit) + '만 원', 'k'], ['쯤 남아서, '], [P.payback + '개월', 'k'], ['이면 처음 든 돈을 다 벌어요.']]
-      : P.K ? [['지금 값으로는 '], ['한 달에 남는 돈이 없어요', 'k'], ['.']]
+    ...(P.K && P.profit > 0 ? [['하루 110명이 온다고 치면 재료비·월세·인건비를 빼고 매달 '], [fmt(P.profit) + '만 원', 'k'], ['쯤 남아요. '], [P.payback + '개월', 'k'], ['이면 보증금 말고 처음 든 돈을 되찾아요.']]
+      : P.K ? [['하루 110명이 온다고 치면 재료비·월세·인건비를 빼고 '], ['남는 돈이 없어요', 'k'], ['.']]
       : [['월세는 약 '], [fmt(Math.round(P.C0.rent * 33)) + '만 원', 'k'], ['이에요.']]),
   ] })
   if (items.length) out.push({ id: 'list', layer: 'list', segs: [
