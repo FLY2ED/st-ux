@@ -66,6 +66,12 @@ export default function Pick({ open, picked, gone, active, what, onKind, onPlace
   const list = useMemo(() => (q.trim() ? findCat(q, cats).map(h => kindOf(h.label) || { t: h.label, cat: h.label, img: null }) : KINDS), [q, cats])
   const [cur, setCur] = useState(() => Math.max(0, KINDS.findIndex(k => k.cat === what.cat)))
   useEffect(() => { if (q.trim()) setCur(0) }, [q])
+  // 리포트 끝 "다시 보기"처럼 밖에서 업종이 바뀌면 휠도 그 업종에 맞춘다 (8개 밖 업종이면 찾기로 띄운다)
+  useEffect(() => {
+    if (list[Math.min(cur, list.length - 1)]?.cat === what.cat) return
+    const i = KINDS.findIndex(x => x.cat === what.cat)
+    if (i >= 0) { setQ(''); setCur(i) } else setQ(what.t)
+  }, [what.cat])
   const k = Math.min(cur, Math.max(0, list.length - 1))
   const nOf = c => { const ci = cats.indexOf(c?.cat); return ci >= 0 ? cmp?.cat?.[ci]?.n ?? null : null }
   const kind = list[k], n = nOf(kind)
