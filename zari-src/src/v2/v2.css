@@ -225,8 +225,8 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0}
 .ring .tab.low{transform:rotate(var(--a)) translateX(calc(var(--R) + 30px)) rotate(-90deg)}
 .ring .tab span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;font-size:20px;font-weight:500;color:var(--gray);padding:6px 4px;transition:color .2s}
 .ring .tab.on span,.ring .tab:hover span{color:var(--ink)}
-/* 넓게 보기: 지도 위에 놓이는 평면·입체·위성은 고른 것만 흰색 */
-.read.wide .ring .tab.low.on span{color:#fff}
+/* 넓게 보기: 지도 위에 놓이는 탭은 고른 것만 흰색 */
+.read.wide .ring .tab.on span{color:#fff}
 .ctrls{position:absolute;z-index:4;right:44px;bottom:34px;display:flex;flex-direction:column;align-items:flex-end;gap:12px;font-size:15px;font-weight:500}
 .ctrls button{color:var(--gray);transition:color .2s}
 .ctrls button:hover{color:var(--ink)}
