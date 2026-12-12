@@ -77,6 +77,14 @@ export default function Pick({ open, picked, gone, active, what, onKind, onPlace
   const kind = list[k], n = nOf(kind)
   const pick = j => { const w = list[j]; if (w) onKind({ ...w, n: nOf(w) }) }
   const step1 = active && !open
+  // 첫 화면 등장 중(1.7초)에만 사진 원이 원형으로 열린다. 휠로 넘길 때는 다시 돌지 않게
+  const [enter, setEnter] = useState(true)
+  useLayoutEffect(() => {
+    if (open) return
+    setEnter(true)
+    const t = setTimeout(() => setEnter(false), 1700)
+    return () => clearTimeout(t)
+  }, [open])
   const ws = useRef(null); ws.current ||= wheelStepper(200)
   const [fast, setFast] = useState(false), lastStep = useRef(0), fastT = useRef(0)
   useEffect(() => () => clearTimeout(fastT.current), [])
@@ -130,7 +138,7 @@ export default function Pick({ open, picked, gone, active, what, onKind, onPlace
   const spot = (s, el) => { setHv(-1); onPlace(s, el, s.img) }
   const hover = i => ({ onMouseEnter: () => setHv(i), onMouseLeave: () => setHv(-1) })
   return (
-    <div className={'pk-in' + (open ? ' s2' : '') + (gone ? ' gone' : '') + (fast ? ' fast' : '')} onWheel={wheel}>
+    <div className={'pk-in' + (open ? ' s2' : '') + (gone ? ' gone' : '') + (fast ? ' fast' : '') + (enter ? ' enter' : '')} onWheel={wheel}>
       <div className="pk-col" ref={colRef}>
         {list.map((c, j) => (
           <div key={c.cat + j} className={'pk-kc' + (j === k ? ' on' : '')} style={{ top: 150 + j * GAP, '--dd': Math.abs(j - k) }}>
@@ -172,20 +180,20 @@ export default function Pick({ open, picked, gone, active, what, onKind, onPlace
             <div key={s.key} className={'pk-pc' + (hv === i ? ' hv' : '')} data-label={s.label}
               style={{ left: s.x - s.d / 2, top: s.y - s.d / 2, width: s.d, height: s.d, '--tx': 560 - s.x + 'px', '--ty': 450 - s.y + 'px', '--d': .35 + i * .09 + 's' }}>
               <div className="ph" style={{ backgroundImage: 'url(' + s.img + ')' }} {...hover(i)} onClick={e => spot(s, e.currentTarget)} />
-              {r && <div className="pv"><b>{r[0]}곳</b><span>{W} · 걸어서 5분</span><i>빈 가게 {r[1]}곳</i></div>}
+              {r && <div className="pv"><b>{r[0]}곳</b><span>{W} · 걸어서 5분</span><i>공실 {r[1]}곳</i></div>}
               <div className="lb"><b>{s.label}</b><span>{s.sub}</span></div>
             </div>
           )
         })}
         <div className="pk-t2">
-          <h3>{W}<span>{pp(W, '을', '를').slice(W.length)}</span><br />어디에 차릴까요?</h3>
+          <h3><span>{W}<span>{pp(W, '을', '를').slice(W.length)}</span></span><br /><span>어디에 차릴까요?</span></h3>
           <ul>
             {SPOTS.map((s, i) => {
               const r = num?.[s.key]
               return (
                 <li key={s.key} className={hv === i ? 'hv' : ''} {...hover(i)} onClick={() => spot(s, document.querySelector('.pk-pc[data-label="' + s.label + '"] .ph'))}>
                   <i style={{ backgroundImage: 'url(' + s.img + ')' }} />
-                  <div><b>{s.label}</b><span>{s.sub}</span>{r && <em>{W} {r[0]}곳 · <u>빈 가게 {r[1]}곳</u></em>}</div>
+                  <div><b>{s.label}</b><span>{s.sub}</span>{r && <em>{W} {r[0]}곳 · <u>공실 {r[1]}곳</u></em>}</div>
                 </li>
               )
             })}

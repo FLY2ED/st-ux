@@ -79,13 +79,13 @@ export function paras(F) {
   const { W, S, C, D, near, vac, fit, P, items, closed, only, kind } = F
   const out = []
   out.push({ id: 'sum', layer: 'bcol', fk: 'both', segs: [
-    [F.addr, 'k'], ['에 ' + pp(W, '을', '를') + ' 차리면, 걸어서 5분 안에 '], [pp(W, '이', '가') + ' ' + S.count + '곳', 'k'], [' 있어요. '],
-    ['비어 있는 가게는 ' + vac.length + '곳', 'o'], [', 그중 '], [fit.length + '곳', 'k'], ['이 예산 '], [budgetLabel(F.B), 'bud'], [' 안', 'k'], ['이에요.'],
+    [F.addr, 'k'], ['에 ' + pp(W, '을', '를') + ' 차리면, 걸어서 5분 안에 '], [pp(W, '이', '가') + '\u00a0' + S.count + '곳', 'k'], [' 있어요. '],
+    ['공실은 ' + vac.length + '곳', 'o'], [', 그중 '], [fit.length + '곳', 'k'], ['이 예산 '], [budgetLabel(F.B), 'bud'], [' 안', 'k'], ['이에요.'],
   ] })
   out.push({ id: 'comp', layer: 'bcol', fk: 'cafe', segs: [
-    ['걸어서 5분 안 가게 ' + fmt(S.total) + '곳 중 '], [pp(W, '은', '는') + ' ' + S.count + '곳, ' + F.pct(S.share), 'k'], ['이에요. 서울 평균 ' + F.pct(C.seoulShare) + '보다 '],
+    ['걸어서 5분 안 가게 ' + fmt(S.total) + '곳 중 '], [pp(W, '은', '는') + '\u00a0' + S.count + '곳, ' + F.pct(S.share), 'k'], ['이에요. 서울 평균 ' + F.pct(C.seoulShare) + '보다 '],
     [S.share > C.seoulShare ? '많아요' : '적어요', 'k'], ['. '],
-    ...(near[0] ? [['가장 가까운 ' + pp(W, '은', '는') + ' '], [near[0].dist + 'm', 'k'], [' 거리에 있어요.']] : []),
+    ...(near[0] ? [['가장 가까운 ' + pp(W, '은', '는') + ' '], [near[0].dist + 'm', 'k'], ['\u00a0거리에 있어요.']] : []),
   ] })
   if (!D.sales.none) out.push({ id: 'sales', layer: 'flow', segs: [
     ['주변 ' + W + ' 1곳의 한 달 '], ['매출', 'k'], ['은 평균 '], [fmt(D.sales.month) + '만 원', 'k'], ['이에요(비용을 빼기 전 금액). 서울 평균 ' + fmt(D.sales.seoul) + '만 원보다 '],
@@ -95,8 +95,8 @@ export function paras(F) {
   else out.push({ id: 'sales', layer: 'flow', segs: [['이 업종은 서울시 매출 자료가 없어요. 대신 하루 유동인구는 '], [fmt(D.flow.day) + '명', 'k'], ['이에요.']] })
   const T = S.top
   if (T.length) out.push({ id: 'mix', layer: 'shops', segs: [
-    ['이 근처에 가장 많은 건 '], [T[0][0] + ' ' + T[0][1] + '곳', 'k'], ['. 그다음이 '],
-    ...T.slice(1, 4).flatMap(([c, n], j) => [[c + ' ' + n + '곳', c === F.Q.what ? 'k' : undefined], [j < Math.min(2, T.length - 2) ? ', ' : '']]),
+    ['이 근처에 가장 많은 건 '], [T[0][0] + '\u00a0' + T[0][1] + '곳', 'k'], ['. 그다음이 '],
+    ...T.slice(1, 4).flatMap(([c, n], j) => [[c + '\u00a0' + n + '곳', c === F.Q.what ? 'k' : undefined], [j < Math.min(2, T.length - 2) ? ', ' : '']]),
     ['이에요.'],
   ] })
   const eok = v => (v >= 10000 ? (v / 10000).toFixed(1).replace(/\.0$/, '') + '억 원' : fmt(Math.round(v / 100) * 100) + '만 원')

@@ -14,7 +14,7 @@ maplibregl.setWorkerUrl(workerUrl)
 // 선으로만 그린 실제 지도 (OpenFreeMap 벡터 타일, 글자 없음)
 const W = 'rgba(255,255,255,'
 // 가게·카페·유동인구·시설 표시는 흰 선(길·건물)과 섞이지 않게 검은색 계열로
-const INK = '#05081c'
+const INK = '#1C2230'
 const STYLE = {
   version: 8,
   sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
@@ -22,14 +22,14 @@ const STYLE = {
   layers: [
     { id: 'bg', type: 'background', paint: { 'background-color': 'rgba(0,0,0,0)' } },
     { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': W + '.05)' } },
-    { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#465166' } },
+    { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#283753' } },
     { id: 'water-edge', type: 'line', source: 'omt', 'source-layer': 'water', paint: { 'line-color': W + '.35)', 'line-width': .8 } },
     { id: 'building', type: 'line', source: 'omt', 'source-layer': 'building', minzoom: 14,
       paint: { 'line-color': W + '.22)', 'line-width': .6 } },
     // 3D 건물: 높이에 따라 밝아진다
     { id: 'building-3d', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14, layout: { visibility: 'none' },
       paint: {
-        'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6], 0, '#56627a', 40, '#a6b0c2', 90, '#ffffff'],
+        'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6], 0, '#3A4357', 40, '#8C95A9', 90, '#E4E8EF'],
         'fill-extrusion-height': 0,
         'fill-extrusion-base': 0,
         'fill-extrusion-opacity': .82,
@@ -137,8 +137,9 @@ function setH(map, k) {
 }
 // 건물 색 · 한 번에 보기: 내 자리 · 카페 · 공실 후보 · 다른 가게
 // 오렌지는 공실에만 쓴다. 다른 건물은 땅(검정)과 잘 갈리도록 밝은 회색으로
-const LAND = '#1d2027'
-const BC = { tgt: '#3b6fe0', cafe: '#ffffff', empty: '#f08a3c', shop: '#a3abb8', none: '#626a78' }
+// 땅: 화면 원 바탕(.disc)과 같은, 화면 잉크와 같은 남색
+const LAND = '#1C2230'
+const BC = { tgt: '#4170F5', cafe: '#ffffff', empty: '#ff7a26', shop: '#a3abb8', none: '#626a78' }
 // 반경만 보기: 원은 검은 땅, 왼쪽에서 읽는 항목(fk)의 건물만 밝게(카페·가게는 흰색) 두고 나머지는 땅 쪽으로 어둡게
 const KEYX = { tgt: ['==', ['get', 'tgt'], 1], cafe: ['>', ['coalesce', ['get', 'cafe'], 0], 0], empty: ['==', ['get', 'empty'], 1], shop: ['>', ['coalesce', ['get', 'n'], 0], 0] }
 KEYX.both = ['any', KEYX.cafe, KEYX.empty]
@@ -151,9 +152,9 @@ function bcColor(fk, ids = [], budget) {
   const over = budget ? ['any', ['>', ['coalesce', ['get', 'start'], 0], budget.start], ['>', ['coalesce', ['get', 'month'], 0], budget.month]] : false
   return ['case', KEYX.tgt, c('tgt'), KEYX.cafe, c('cafe'), ['all', KEYX.empty, over], dim(BC.empty, .35), KEYX.empty, c('empty'), KEYX.shop, c('shop'), c('none')]
 }
-// 둥근 렌즈(v2) 건물 색: 다른 건물은 땅보다 조금 밝은 남색, 가게는 그보다 조금 밝게
+// 둥근 렌즈(v2) 건물 색: 다른 건물은 땅보다 한 단계 밝은 남색 회색, 가게는 그보다 밝게
 // 문장(fk)이나 층에 따라 밝힐 것만 밝히고, 유동인구·공고 층에선 모두 낮춘다
-const BD = { tgt: '#2f5bea', cafe: '#f7f7f7', empty: '#f26b1d', shop: '#2f3647', none: '#272d3c' }
+const BD = { tgt: '#4170F5', cafe: '#F7F7F7', empty: '#FF7A26', shop: '#4E586F', none: '#353D51' }
 // off: 리포트가 아직 가려져 있을 때 · 내 자리만 파랗고 나머지는 빈 건물 색 (드러나면 여기서부터 번져 칠한다)
 const OFF = ['case', KEYX.tgt, BD.tgt, BD.none]
 function bareColor(fk, layer, budget, off) {
@@ -165,11 +166,11 @@ function bareColor(fk, layer, budget, off) {
   const over = budget ? ['any', ['>', ['coalesce', ['get', 'start'], 0], budget.start], ['>', ['coalesce', ['get', 'month'], 0], budget.month]] : false
   return ['case', KEYX.tgt, BD.tgt,
     // 문장은 걸어서 5분(300m) 안 카페만 말하므로 그 밖 카페는 낮춘다
-    ['all', KEYX.cafe, ['<=', ['coalesce', ['get', 'dist'], 9999], 300]], cafeOn ? BD.cafe : '#454c5d',
-    KEYX.cafe, all ? BD.cafe : '#454c5d',
-    // 공실은 늘 밝은 주황. 예산 밖이어도 어둡게 낮추지 않고 아주 조금만 옅게
-    ['all', KEYX.empty, over], emptyOn ? '#f5843f' : '#7a4a2e',
-    KEYX.empty, emptyOn ? '#ff7a26' : '#7a4a2e',
+    ['all', KEYX.cafe, ['<=', ['coalesce', ['get', 'dist'], 9999], 300]], cafeOn ? BD.cafe : '#7B8497',
+    KEYX.cafe, all ? BD.cafe : '#7B8497',
+    // 공실은 늘 밝은 주황. 예산 밖이면 같은 계열로 조금만 낮춘다
+    ['all', KEYX.empty, over], emptyOn ? '#DD6D28' : '#824A2C',
+    KEYX.empty, emptyOn ? BD.empty : '#824A2C',
     KEYX.shop, all ? BD.cafe : BD.shop, BD.none]
 }
 export const BC_KEYS = [['cafe', '카페'], ['empty', '공실'], ['shop', '다른 가게'], ['tgt', '내 자리']]
@@ -304,8 +305,8 @@ export default function LineMap({ report, bld, radius, active, onActive, onPick,
       map.addLayer({ id: 'ob-empty', type: 'line', source: 'ob', layout: { visibility: 'none' }, filter: ['==', ['get', 'empty'], 1],
         paint: { 'line-color': BC.empty, 'line-width': 2.5, 'line-dasharray': [2, 1.5] } })
       map.addLayer({ id: 'ob-hi', type: 'fill-extrusion', source: 'ob', filter: ['in', ['get', 'i'], ['literal', []]],
-        paint: { 'fill-extrusion-color': '#3b6fe0', 'fill-extrusion-opacity': .9, 'fill-extrusion-height': .4 } })
-      map.addLayer({ id: 'ob-line', type: 'line', source: 'ob', filter: ['in', ['get', 'i'], ['literal', []]], paint: { 'line-color': '#3b6fe0', 'line-width': 5 } })
+        paint: { 'fill-extrusion-color': '#4170F5', 'fill-extrusion-opacity': .9, 'fill-extrusion-height': .4 } })
+      map.addLayer({ id: 'ob-line', type: 'line', source: 'ob', filter: ['in', ['get', 'i'], ['literal', []]], paint: { 'line-color': '#4170F5', 'line-width': 5 } })
       const shops = report.shops.map((s, i) => [s, i]).filter(([s]) => s[2] !== Q.cat).map(([[x, y, c], i]) => ({
         type: 'Feature', geometry: { type: 'Point', coordinates: ll(x, y) }, properties: { i, d: Math.hypot(x, y), c: report.cats[c] },
       }))
@@ -320,9 +321,9 @@ export default function LineMap({ report, bld, radius, active, onActive, onPick,
       map.addLayer({ id: 'cafes', type: 'symbol', source: 'cafes', layout: { 'icon-image': 'cafe', 'icon-allow-overlap': true } })
       map.addLayer({ id: 'cafe-hi', type: 'symbol', source: 'cafes', filter: ['==', ['get', 'i'], -1], layout: { 'icon-image': 'hi', 'icon-allow-overlap': true } })
       if (bare) {
-        // 렌즈: 반경 밖 건물도 낮은 남색 면으로, 길은 세 단계 회색 선으로
+        // 렌즈: 반경 밖 건물도 낮은 남색 회색 면으로, 길은 세 단계 회색 선으로
         map.addLayer({ id: 'bfill', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 13, paint: { 'fill-color': BD.none } }, 'rail')
-        const RD = { 'road-minor': ['#3a4254', .6], 'road-mid': ['#566074', 1.1], 'road-major': ['#8a93a5', 2.2], rail: ['#3a4254', .6] }
+        const RD = { 'road-minor': ['#3E4759', .6], 'road-mid': ['#5A647A', 1.1], 'road-major': ['#8C95A9', 2.2], rail: ['#3E4759', .6] }
         for (const [id, [c, w]] of Object.entries(RD)) { map.setPaintProperty(id, 'line-color', c); map.setPaintProperty(id, 'line-width', w) }
         // 건물 윗면이 조명에 밝아지지 않게 (시안처럼 낮은 남색 그대로)
         map.setLight({ anchor: 'viewport', color: '#ffffff', intensity: .12 })
@@ -336,6 +337,13 @@ export default function LineMap({ report, bld, radius, active, onActive, onPick,
           'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(247,247,247,0)', .2, 'rgba(190,196,208,.14)', .55, 'rgba(225,228,235,.5)', 1, 'rgba(250,250,250,.85)'] } })
       }
       setRadius(map, radius)
+      if (bare) {
+        // 렌즈: 걸어서 5분 원은 옅은 점선으로 맨 위에
+        map.setPaintProperty('radius', 'line-width', 1.2)
+        map.setPaintProperty('radius', 'line-dasharray', [2, 3])
+        map.setPaintProperty('radius', 'line-opacity-transition', { duration: 450, delay: 0 })
+        map.moveLayer('radius')
+      }
       setReady(true)
       map.on('mousemove', 'cafes', e => cb.current.onActive(e.features[0].properties.i))
       map.on('mouseleave', 'cafes', () => cb.current.onActive(null))
@@ -359,6 +367,11 @@ export default function LineMap({ report, bld, radius, active, onActive, onPick,
       const me = document.createElement('div')
       me.className = 'medot'
       new maplibregl.Marker({ element: me, anchor: 'center' }).setLngLat([Q.lon, Q.lat]).addTo(map)
+      // 걸어서 5분 원 12시 쪽 글
+      const r5 = document.createElement('div')
+      r5.innerHTML = '<span class="r5">걸어서 5분</span>'
+      map.__r5 = r5.firstChild
+      new maplibregl.Marker({ element: r5, anchor: 'center', offset: [0, 0] }).setLngLat([Q.lon, Q.lat + radius / ky]).addTo(map)
     }
     const move = () => { place(map); clip(map); drawPins(map) }
     map.on('move', move)
@@ -445,7 +458,10 @@ export default function LineMap({ report, bld, radius, active, onActive, onPick,
     // 위성 층은 건물 색 지도에선 늘 켜 두고(타일을 미리 받음) 투명도만 바꾼다 → 스위치 누를 때 번쩍이지 않게
     vis('sat', bare || solo); clip(map)
     satPaint(map, solo)
-    map.setPaintProperty('radius', 'line-opacity', bare ? 0 : solo ? 0 : 1)
+    // 렌즈: 건물 색·모든 가게·생활인구 층에서만 걸어서 5분 원을 옅게
+    const r5on = bare && (layer === 'bcol' || layer === 'shops' || layer === 'flow')
+    map.setPaintProperty('radius', 'line-opacity', bare ? (r5on ? .35 : 0) : solo ? 0 : 1)
+    map.__r5?.classList.toggle('off', !r5on)
     drawPins(map)
     map.setPaintProperty('cafes', 'icon-opacity', solo ? 0 : ['case', ['<=', ['get', 'd'], radius], 1, .45])
     if (solo) heightsAll(map)

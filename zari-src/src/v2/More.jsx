@@ -13,6 +13,8 @@ function Radar({ score }) {
   return (
     <svg className="radar" viewBox="0 0 740 900" aria-hidden="true">
       <circle cx={RX} cy={RY} r={RR / 2} className="dash" />
+      <text x={RX + 10} y={RY - RR / 2 - 10} className="avg">서울 가운데</text>
+      <polygon className="area" points={score.map(([, v], j) => at(j, (RR * v) / 100).slice(0, 2).join(',')).join(' ')} />
       {score.map(([k, v], j) => {
         const [x, y, a] = at(j, (RR * v) / 100), [ex, ey] = at(j, RR), [lx, ly] = at(j, RR + 40)
         const c = Math.cos(a), s = Math.sin(a)
@@ -38,6 +40,11 @@ function Dots({ label, pct, y }) {
     </div>
   )
 }
+
+// 출처 줄: 코드와 자료 정리 문서에서 확인된 것만
+const SA_ = '서울시 상권분석서비스', LIC = '지방행정 인허가'
+const COST = '통계청 서비스업조사 2024 · 한국부동산원 2026년 3분기 · 서울시 상가임대차 실태조사 2023'
+const Src = ({ children }) => <p className="src">출처: {children}</p>
 
 const shortName = n => (n || '').replace(/(서울|노원|공릉).*$/, '') || n
 
@@ -106,14 +113,14 @@ function Calc() {
   const total = start.reduce((a, [, v]) => a + v, 0)
   return (
     <div className="calc">
-      <Note y={70}>값을 바꾸면 바로 다시 계산해요</Note>
+      <Note y={150}>값을 바꾸면 바로 다시 계산해요</Note>
       {S.map(([t, v, set, lo, hi, st, s], r) => (
-        <label key={t} style={{ top: 112 + r * 58 }}><span>{t}</span><Slide t={t} v={v} set={set} lo={lo} hi={hi} st={st} s={s} /><b>{s}</b></label>
+        <label key={t} style={{ top: 196 + r * 58 }}><span>{t}</span><Slide t={t} v={v} set={set} lo={lo} hi={hi} st={st} s={s} /><b>{s}</b></label>
       ))}
-      <Note y={318}>월 예상 매출 {fmt(sales)}만 · 점 하나 {fmt(u)}만</Note>
-      <div className="grid" style={{ top: 370 }}>{dots.slice(0, 45).map(({ c, j }) => <i key={j} className={c} style={{ left: (j % 15) * 42, top: Math.floor(j / 15) * 42, '--j': j }} />)}</div>
-      <p className="legend" style={{ top: 520, '--j': 6 }}>{parts.map(([t, v, c]) => <span key={t} className={c}><i />{t} {fmt(v)}만</span>)}</p>
-      <div className="start" style={{ top: 590 }}><b>처음 드는 돈 {fmt(total)}만</b>
+      <Note y={402}>월 예상 매출 {fmt(sales)}만 · 점 하나 {fmt(u)}만</Note>
+      <div className="grid" style={{ top: 454 }}>{dots.slice(0, 45).map(({ c, j }) => <i key={j} className={c} style={{ left: (j % 15) * 42, top: Math.floor(j / 15) * 42, '--j': j }} />)}</div>
+      <p className="legend" style={{ top: 604, '--j': 6 }}>{parts.map(([t, v, c]) => <span key={t} className={c}><i />{t} {fmt(v)}만</span>)}</p>
+      <div className="start" style={{ top: 674 }}><b>처음 드는 돈 {fmt(total)}만</b>
         <span>{start.map(([t, v]) => t.replace('·인테리어', '') + ' ' + fmt(v)).join(' · ')} · {payback ? payback + '개월이면 되찾아요' : '이 값으로는 되찾기 어려워요'}</span></div>
     </div>
   )
@@ -129,14 +136,14 @@ function altPart(F) {
   const better = rank.filter(s => !s.me && s.v > me.v)
   const lessRiv = [...A.spots].sort((a, b) => a.riv - b.riv || b.sh - a.sh)[0]
   const moreSh = [...A.spots].sort((a, b) => b.sh - a.sh || a.riv - b.riv)[0]
-  const nm = s => (s.me ? '지금 자리' : s.dir + '쪽 ' + s.dist + 'm 빈 가게')
+  const nm = s => (s.me ? '지금 자리' : s.dir + '쪽 ' + s.dist + 'm 공실')
   const ga = pp(W, '이', '가').slice(-1)
   const b0 = better[0]
   const txt = b0
-    ? <>이 자리보다 <b>{nm(b0)}</b>가 더 좋아요. 100m 안 {W}{ga} <b>{b0.riv}곳</b>(지금 {me.riv}곳)인데, 주변 가게는 <b>{b0.sh}곳</b>(지금 {me.sh}곳)이에요.</>
-    : <>근처 빈 가게 {A.spots.length}곳과 견주면 <b>지금 자리가 가장 나아요</b>.
-      {lessRiv.riv < me.riv && <> {W}{ga} 더 적은 곳은 <b>{nm(lessRiv)}</b>({lessRiv.riv}곳){moreSh.sh > me.sh ? ',' : '예요.'}</>}
-      {moreSh.sh > me.sh && <> 주변 가게가 더 많은 곳은 <b>{nm(moreSh)}</b>({moreSh.sh}곳)예요.</>}</>
+    ? <>이 자리보다 <span className="nw"><b>{nm(b0)}</b>가</span> 더 좋아요. 100m 안 {W}{ga} <span className="nw"><b>{b0.riv}곳</b>(지금 {me.riv}곳)인데,</span> 주변 가게는 <span className="nw"><b>{b0.sh}곳</b>(지금 {me.sh}곳)이에요.</span></>
+    : <>근처 공실 {A.spots.length}곳과 견주면 <b>지금 자리가 가장 나아요</b>.
+      {lessRiv.riv < me.riv && <> {W}{ga} 더 적은 곳은 <span className="nw"><b>{nm(lessRiv)}</b>({lessRiv.riv}곳)</span>{moreSh.sh > me.sh ? ',' : '예요.'}</>}
+      {moreSh.sh > me.sh && <> 주변 가게가 더 많은 곳은 <span className="nw"><b>{nm(moreSh)}</b>({moreSh.sh}곳)</span>예요.</>}</>
   const P = (x, y) => [MX + x * MS, MY - y * MS]
   const top = rank.slice(0, 5)
   const pic = <div className="alt">
@@ -145,7 +152,7 @@ function altPart(F) {
       {A.rivals.filter(([x, y]) => Math.hypot(x, y) < 210).map(([x, y], j) => <circle key={'r' + j} cx={P(x, y)[0]} cy={P(x, y)[1]} r="5" className="rv" />)}
       {A.spots.map((s, j) => <circle key={'s' + j} cx={P(s.x, s.y)[0]} cy={P(s.x, s.y)[1]} r="10" className={'sp' + (s === rank[0] || s === b0 ? ' hi' : '')} style={{ '--j': j }} />)}
       <circle cx={MX} cy={MY} r="12" className="me" />
-      <text x={MX + 310} y={MY - 150} textAnchor="end"><tspan className="b">●</tspan> 지금 자리 &nbsp;<tspan className="o">●</tspan> 빈 가게 &nbsp;<tspan className="g">●</tspan> {W}</text>
+      <text x={MX + 310} y={MY - 150} textAnchor="end"><tspan className="b">●</tspan> 지금 자리 &nbsp;<tspan className="o">●</tspan> 공실 &nbsp;<tspan className="g">●</tspan> {W}</text>
       <text x={MX + AR_ * MS * .72 + 12} y={MY + AR_ * MS * .72 + 26} className="s">100m</text>
     </svg>
     <Note y={600}>100m 안 · 같은 업종이 적고 주변 가게가 많을수록 위</Note>
@@ -174,10 +181,13 @@ function NearList({ near, W }) {
     if (room) e.stopPropagation()
   }
   return (
+    <>
+    <Note y={150}>걸어서 5분 안 {W} · 가까운 순</Note>
     <ol ref={box} className={'near' + (open ? ' open' : '')} onWheel={wheel} onTouchStart={e => open && e.stopPropagation()} onTouchEnd={e => open && e.stopPropagation()}>
-      {rows.map((n, j) => <li key={j} className={j >= 8 ? 'add' : ''} style={{ top: 194 + j * 64, '--j': j, '--k': j - 8 }}><BrandMark name={n.name} dot={<i className="bd" />} /><span>{n.name || W}</span><em>{n.floor ? n.floor + '층' : '층 모름'}</em><b>{n.dist}m</b></li>)}
-      {rest > 0 && <li className="etc" style={{ top: 194 + rows.length * 64, '--j': 8 }}><button onClick={toggle} aria-expanded={open}>{open ? '접기 ↑' : '그 밖에 ' + rest + '곳 더 ↓'}</button></li>}
+      {rows.map((n, j) => <li key={j} className={j >= 8 ? 'add' : ''} style={{ top: 196 + j * 56, '--j': j, '--k': j - 8 }}><BrandMark name={n.name} dot={<i className="bd" />} /><span>{n.name || W}</span><em>{n.floor ? n.floor + '층' : '층 모름'}</em><b>{n.dist}m</b></li>)}
+      {rest > 0 && <li className="etc" style={{ top: 196 + rows.length * 56, '--j': 8 }}><button onClick={toggle} aria-expanded={open}>{open ? '접기 ↑' : '그 밖에 ' + rest + '곳 더 ↓'}</button></li>}
     </ol>
+    </>
   )
 }
 
@@ -231,50 +241,50 @@ export function moreParts(F) {
   }
   const IG = D.insight ? D.insight.good.map(ins) : [], IW = D.insight ? D.insight.warn.map(ins) : []
   const more = [
-    qs && { id: 'sales', txt: <>{W} 1곳의 한 달 매출은 평균 <b>{fmt(SA.month)}만 원</b>이에요(비용을 빼기 전 금액). 서울 평균 {fmt(SA.seoul)}만 원보다 <b>{SA.month >= SA.seoul ? '많고' : '적고'}</b>,
+    qs && { id: 'sales', txt: <>{W} 1곳의 한 달 매출은 평균 <span className="nw"><b>{fmt(SA.month)}만 원</b>이에요</span>(비용을 빼기 전 금액). 서울 평균 {fmt(SA.seoul)}만 원보다 <b>{SA.month >= SA.seoul ? '많고' : '적고'}</b>,
       {SA.grow != null ? <> 1년 전보다 <b>{Math.abs(SA.grow)}% {SA.grow >= 0 ? '늘었어요' : '줄었어요'}</b>.</> : <> 분기마다 조금씩 오르내려요.</>}</>,
-      pic: <><Head y={100} t={'1곳 월평균 매출 · ' + W} b={fmt(SA.month) + '만'} s={'서울 ' + fmt(SA.seoul) + '만'} /><Cols cols={qI} u={qU} slots={qSlots} base={660} /><Note y={712}>분기별 매출 · 최근 2년 평균 100 기준 · 점 하나 {qU}</Note></> },
-    FL?.hours && { id: 'flow', txt: <>하루 <b>{fmt(FL.day)}명</b>이 지나가요.{FL.seoul ? <> 서울 상권 평균 {fmt(FL.seoul)}명보다 <b>{near1(FL.day, FL.seoul)}</b>,</> : null} 가장 붐비는 때는 <b>{when(FL.peak)}</b>예요.</>,
-      pic: <><Note y={96}>시간대 · 점 하나 {fU}%</Note><Pips rows={FL.hours.map(([t, v]) => [String(t).replace(/^0(\d)/, '$1') + '시', v, v + '%', t === FL.peak])} u={fU} y={140} gap={46} />
-        {FL.age && <><Note y={425}>지나가는 사람 나이</Note><Pips rows={FL.age.map(([t, v]) => [t, v, v + '%', v === Math.max(...FL.age.map(a => a[1]))])} u={fU} y={468} gap={46} k0={6} /></>}</> },
-    PE && { id: 'people', txt: <>주변 상권에 <b>{fmt(PE.live)}명</b>이 살고 <b>{fmt(PE.work)}명</b>이 일해요.
+      pic: <><Head y={150} t={'1곳 월평균 매출 · ' + W} b={fmt(SA.month) + '만'} s={'서울 ' + fmt(SA.seoul) + '만'} /><Cols cols={qI} u={qU} slots={qSlots} base={660} /><Note y={712}>분기별 매출 · 최근 2년 평균 100 기준 · 점 하나 {qU}</Note><Src>{SA_}</Src></> },
+    FL?.hours && { id: 'flow', txt: <>하루 <span className="nw"><b>{fmt(FL.day)}명</b>이</span> 지나가요.{FL.seoul ? <> 서울 상권 평균 {fmt(FL.seoul)}명보다 <b>{near1(FL.day, FL.seoul)}</b>,</> : null} 가장 붐비는 때는 <span className="nw"><b>{when(FL.peak)}</b>예요.</span></>,
+      pic: <><Note y={150}>시간대 · 점 하나 {fU}%</Note><Pips rows={FL.hours.map(([t, v]) => [String(t).replace(/^0(\d)/, '$1') + '시', v, v + '%', t === FL.peak])} u={fU} y={196} gap={46} />
+        {FL.age && <><Note y={481}>지나가는 사람 나이</Note><Pips rows={FL.age.map(([t, v]) => [t, v, v + '%', v === Math.max(...FL.age.map(a => a[1]))])} u={fU} y={524} gap={46} k0={6} /></>}<Src>{SA_}</Src></> },
+    PE && { id: 'people', txt: <>주변 상권에 <span className="nw"><b>{fmt(PE.live)}명</b>이</span> 살고 <span className="nw"><b>{fmt(PE.work)}명</b>이</span> 일해요.
       {' '}{PE.live >= PE.work ? <>사는 사람이 일하는 사람보다 <b>{ratio(PE.live, PE.work)}배</b> 많아요.</> : <>일하는 사람이 사는 사람보다 <b>{ratio(PE.work, PE.live)}배</b> 많아요.</>}
-      {sp?.income && <> {GU} 직장인 월 급여는 <b>{fmt(sp.income)}만 원</b>으로 서울 구 평균보다 {sp.income >= sp.incomeSeoul ? '많아요' : '적어요'}.</>}</>,
+      {sp?.income && <> {GU} 직장인 월 급여는 <span className="nw"><b>{fmt(sp.income)}만 원</b>으로</span> 서울 구 평균보다 {sp.income >= sp.incomeSeoul ? '많아요' : '적어요'}.</>}</>,
       pic: <><Note y={96}>점 하나 {fmt(pU)}명</Note>
         <p className="plab" style={{ top: 132 }}>사는 사람 <b>{fmt(PE.live)}</b></p><Grid n={nl} y={180} hi={PE.live >= PE.work} />
         <p className="plab" style={{ top: yW - 8 }}>일하는 사람 <b>{fmt(PE.work)}</b></p><Grid n={nw} y={yW + 40} hi={PE.work > PE.live} k0={nl} />
         {sp?.income && <><Note y={yI}>직장인 월 급여 · 점 하나 {fmt(iU)}만</Note><Pips rows={[[GU || '이 구', sp.income, fmt(sp.income) + '만', true], ['서울 구 평균', sp.incomeSeoul, fmt(sp.incomeSeoul) + '만']]} u={iU} y={yI + 44} gap={46} k0={2} /></>}
-        {PE.house > 0 && <Note y={sp?.income ? yI + 150 : yI}>세대 {fmt(PE.house)}</Note>}</> },
+        {PE.house > 0 && <Note y={sp?.income ? yI + 150 : yI}>세대 {fmt(PE.house)}</Note>}<Src>{SA_}{sp?.income && ' · 국세청 근로소득 연말정산 2024년 귀속'}</Src></> },
     CH?.years && { id: 'change', txt: <>최근 {CH.years.length}년 {ga(W)} <b>{opened}곳 열고 {closed}곳 닫았어요</b>.
-      {s3?.[1] != null ? <> 3년 버틴 비율은 <b>{s3[1]}%</b>로 서울 {s3[2]}%{s3[1] > s3[2] ? '보다 높아요' : s3[1] < s3[2] ? '보다 낮아요' : '와 같아요'}.</>
-        : CH.life != null && CH.lifeSeoul != null && <> 가게 평균 영업 기간은 <b>{CH.life}년</b>으로 서울 {CH.lifeSeoul}년보다 {CH.life < CH.lifeSeoul ? '짧아요' : '길어요'}.</>}</>,
-      pic: <><Note y={96}>● 문 연 곳 &nbsp;○ 닫은 곳 · 주변 상권 {W}{cU > 1 ? ' · 점 하나 ' + cU + '곳' : ''}</Note>
-        {CH.years.map(([y, o, c], r) => <div key={y} className="oc2" style={{ top: 140 + r * 96 }}><span>{y}</span>
+      {s3?.[1] != null ? <> 3년 버틴 비율은 <span className="nw"><b>{s3[1]}%</b>로</span> 서울 <span className="nw">{s3[2]}%{s3[1] !== s3[2] ? '보다' : '와'}</span> {s3[1] > s3[2] ? '높아요' : s3[1] < s3[2] ? '낮아요' : '같아요'}.</>
+        : CH.life != null && CH.lifeSeoul != null && <> 가게 평균 영업 기간은 <span className="nw"><b>{CH.life}년</b>으로</span> 서울 {CH.lifeSeoul}년보다 {CH.life < CH.lifeSeoul ? '짧아요' : '길어요'}.</>}</>,
+      pic: <><Note y={150}>● 문 연 곳 &nbsp;○ 닫은 곳 · 주변 상권 {W}{cU > 1 ? ' · 점 하나 ' + cU + '곳' : ''}</Note>
+        {CH.years.map(([y, o, c], r) => <div key={y} className="oc2" style={{ top: 196 + r * 96 }}><span>{y}</span>
           <Pips rows={[['', o, '+' + o, true]]} u={cU} y={0} k0={r * 2} rest={false} /><Pips rows={[[' ', c, '−' + c]]} u={cU} y={36} hollow k0={r * 2 + 1} rest={false} /></div>)}
-        {sv?.s && <><Note y={460}>살아남은 비율 · 주변 상권 {W} · 점 하나 {sU}%</Note><Pips rows={sv.s.filter(x => x[1] != null).map(([t, v]) => [t, v, v + '%', t === '3년'])} u={sU} slots={Math.min(20, Math.round(100 / sU))} y={505} gap={46} k0={8} />
-          {s3?.[2] != null && <Note y={660}>3년 · 서울 {s3[2]}%</Note>}</>}</> },
-    P && { id: 'cost', txt: P.R && P.profit != null ? <>10평이면 월세는 <b>{fmt(P.R[1][1])}만 원</b>쯤이에요. 하루 110명이 오면 재료비·월세·인건비를 빼고 한 달에 <b>{P.profit >= 0 ? fmt(P.profit) + '만 원이 남고' : fmt(-P.profit) + '만 원이 모자라고'}</b>,
-      {P.be ? <> <b>{P.be}명보다 적으면</b> 손해예요.</> : null} 오른쪽 값을 바꿔 볼 수 있어요.</>
-      : <>10평에 1명 {fmt(6800)}원, 하루 110명이면 한 달 매출은 <b>{fmt(P.sales)}만 원</b>이에요. 처음 드는 돈은 <b>{fmt(P.total)}만 원</b>이에요.</>,
-      pic: <Calc /> },
+        {sv?.s && <><Note y={514}>살아남은 비율 · 주변 상권 {W} · 점 하나 {sU}%</Note><Pips rows={sv.s.filter(x => x[1] != null).map(([t, v]) => [t, v, v + '%', t === '3년'])} u={sU} slots={Math.min(20, Math.round(100 / sU))} y={559} gap={46} k0={8} />
+          {s3?.[2] != null && <Note y={714}>3년 · 서울 {s3[2]}%</Note>}</>}<Src>{SA_}{sv?.s && ' · ' + LIC}</Src></> },
+    P && { id: 'cost', txt: P.R && P.profit != null ? <>10평이면 월세는 <span className="nw"><b>{fmt(P.R[1][1])}만 원</b>쯤이에요.</span> 하루 110명이 오면 재료비·월세·인건비를 빼고 한 달에 <b>{P.profit >= 0 ? fmt(P.profit) + '만 원이 남고' : fmt(-P.profit) + '만 원이 모자라고'}</b>,
+      {P.be ? <> <b>{P.be}명보다 적으면</b> 손해예요.</> : null} {typeof matchMedia === 'function' && matchMedia('(max-width:760px)').matches ? '위' : '오른쪽'} 값을 바꿔 볼 수 있어요.</>
+      : <>10평에 1명 {fmt(6800)}원, 하루 110명이면 한 달 매출은 <span className="nw"><b>{fmt(P.sales)}만 원</b>이에요.</span> 처음 드는 돈은 <span className="nw"><b>{fmt(P.total)}만 원</b>이에요.</span></>,
+      pic: <><Calc /><Src>{COST}</Src></> },
     D.insight && (IG.length || IW.length) && { id: 'insight', txt: <>{IG[0] && <>좋은 점부터 보면 <b>{IG[0][0]}</b>. </>}{IW[0] && <>다만 <b>{IW[0][0]}</b>.</>}</>,
-      pic: <div className="ins"><Note y={96}>좋은 점</Note><ul style={{ top: 136 }}>{IG.map(([t, s], j) => <li key={t} style={{ '--j': j }}><i className="bd" />{t}{s && <small>{s}</small>}</li>)}</ul>
-        <Note y={440}>조심할 점</Note><ul className="w" style={{ top: 480 }}>{IW.map(([t, s], j) => <li key={t} style={{ '--j': j + 3 }}><i className="bd" />{t}{s && <small>{s}</small>}</li>)}</ul></div> },
+      pic: <div className="ins"><Note y={150}>좋은 점</Note><ul style={{ top: 196 }}>{IG.map(([t, s], j) => <li key={t} style={{ '--j': j }}><i className="bd" />{t}{s && <small>{s}</small>}</li>)}</ul>
+        <Note y={500}>조심할 점</Note><ul className="w" style={{ top: 540 }}>{IW.map(([t, s], j) => <li key={t} style={{ '--j': j + 3 }}><i className="bd" />{t}{s && <small>{s}</small>}</li>)}</ul><Src>{SA_}</Src></div> },
     rec.length > 0 && { id: 'fit', txt: <>{meRec && meRec !== rec[0] ? <>이 자리엔 <b>{rec[0][0]}</b>{pp(rec[0][0], '이', '가').slice(-1)} 더 맞아요.{meN && <> 주변 상권엔 {W}{pp(W, '이', '가').slice(-1)} 이미 <b>{meN}곳</b> 있어요.</>}</> : <>이 자리엔 <b>{rec[0][0]}</b>{pp(rec[0][0], '이', '가').slice(-1)} 가장 잘 맞아요.</>}
       {tr[0] && <> {GU}에선 <b>{tr[0][0]}</b>{pp(tr[0][0], '이', '가').slice(-1)} 가장 빠르게 뜨고 있어요.</>}</>,
-      pic: <><Note y={96}>이 자리에 맞는 업종 · 점 하나 {rU}점</Note>
-        <Pips rows={rec.map(([n, v, s], r) => [n === Q.what ? n + ' · 고른 업종' : n, v, v + '점', r === 0 || n === Q.what, [s?.match(/([\d.]+)배/)?.[1] && s.match(/([\d.]+)배/)[1] + '배', s?.match(/가게 (\d+)곳/)?.[1] && s.match(/가게 (\d+)곳/)[1] + '곳'].filter(Boolean).join(' · ')])} u={rU} slots={Math.min(12, Math.ceil(100 / rU))} y={140} gap={46} wide />
-        {tr.length > 0 && <><Note y={420}>{GU} 뜨는 상권 · 1년 새 매출 · 점 하나 {tU}%</Note><Pips rows={tr.map(([n, v, s], r) => [n, Math.abs(parseFloat(v)), v, r === 0, s?.match(/(\d+)곳/)?.[0] ?? ''])} u={tU} slots={12} y={464} gap={46} k0={6} wide /></>}</> },
+      pic: <><Note y={150}>이 자리에 맞는 업종 · 점 하나 {rU}점</Note>
+        <Pips rows={rec.map(([n, v, s], r) => [n === Q.what ? n + ' · 고른 업종' : n, v, v + '점', r === 0 || n === Q.what, [s?.match(/([\d.]+)배/)?.[1] && s.match(/([\d.]+)배/)[1] + '배', s?.match(/가게 (\d+)곳/)?.[1] && s.match(/가게 (\d+)곳/)[1] + '곳'].filter(Boolean).join(' · ')])} u={rU} slots={Math.min(12, Math.ceil(100 / rU))} y={196} gap={46} wide />
+        {tr.length > 0 && <><Note y={476}>{GU} 뜨는 상권 · 1년 새 매출 · 점 하나 {tU}%</Note><Pips rows={tr.map(([n, v, s], r) => [n, Math.abs(parseFloat(v)), v, r === 0, s?.match(/(\d+)곳/)?.[0] ?? ''])} u={tU} slots={12} y={520} gap={46} k0={6} wide /></>}<Src>{SA_}</Src></> },
   ].filter(Boolean)
   const n0 = near[0], nm0 = n0 && shortName(n0.name || W)
   return [
-    sc && { id: 'radar', txt: <>{W} 3곳 넘는 서울 상권 가운데 이곳은 <b>{best[0][0]} {best[0][1]}점</b>, <b>{best[1][0]} {best[1][1]}점</b>이에요.
-      {low[1] < 50 && <> 대신 <b>{pp(low[0], '은', '는')} {low[1]}점</b>으로 낮아요.</>} 점선이 서울 가운데예요.</>,
-      pic: <Radar score={sc} /> },
-    { id: 'dots', txt: <>서울 상권 {fmt(C.cells)}곳과 비교하면 <b>{W} 수는 {C.topPct > 50 ? '중간보다 적지만' : '많고'}</b>, 비중은 <b>상위 {C.sharePct}%</b>예요. 경쟁 강도는 <b>{F.LV}</b>이에요.</>,
-      pic: <><Dots label={W + ' 수'} pct={C.topPct} y={230} /><Dots label={W + ' 비중'} pct={C.sharePct} y={500} /></> },
-    { id: 'near', txt: <>걸어서 5분 안 <b>{W} {near.length}곳</b> 중 <b>1층이 {f1}곳</b>이에요.
-      {n0 && <> 가장 가까운 곳은 <b>{n0.dist}m</b> 떨어진 {pp(nm0, '이에요', '예요')}.</>}
+    sc && { id: 'radar', txt: <>{W} 3곳 넘는 서울 상권 가운데 이곳은 <b>{best[0][0]} {best[0][1]}점</b>, <span className="nw"><b>{best[1][0]} {best[1][1]}점</b>이에요.</span>
+      {low[1] < 50 && <> 대신 <span className="nw"><b>{pp(low[0], '은', '는')} {low[1]}점</b>으로</span> 낮아요.</>} 점선이 서울 가운데예요.</>,
+      pic: <><Radar score={sc} /><Src>{SA_}</Src></> },
+    { id: 'dots', txt: <>서울 상권 {fmt(C.cells)}곳과 비교하면 <b>{W} 수는 {C.topPct > 50 ? '중간보다 적지만' : '많고'}</b>, 비중은 <span className="nw"><b>상위 {C.sharePct}%</b>예요.</span> 경쟁 강도는 <span className="nw"><b>{F.LV}</b>이에요.</span></>,
+      pic: <><Dots label={W + ' 수'} pct={C.topPct} y={150} /><Dots label={W + ' 비중'} pct={C.sharePct} y={420} /></> },
+    { id: 'near', txt: <>걸어서 5분 안 <b>{W} {near.length}곳</b> 중 <span className="nw"><b>1층이 {f1}곳</b>이에요.</span>
+      {n0 && <> 가장 가까운 곳은 <b>{n0.dist}m</b>{'\u00a0'}떨어진 {pp(nm0, '이에요', '예요')}.</>}
       {near.length > 0 && <> 프랜차이즈는 {Math.round((S.fr / near.length) * 100)}%예요.</>}</>,
       pic: <NearList near={near} W={W} /> },
     altPart(F),

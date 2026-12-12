@@ -15,6 +15,17 @@ import { wheelStepper } from './wheel.js'
 const TABS = [['bcol', null, -118], ['shops', '모든 가게', -99], ['flow', '생활인구', -81], ['place', '역·학교', -62]]
 const MODES = [['flat', '평면', 98], ['3d', '입체', 90], ['sat', '위성', 82]]
 const noop = () => {}
+// 굵은 값 바로 뒤에 붙는 조사는 떼어 와 한 덩어리로 (줄 앞에 조사만 남지 않게)
+function glueSegs(segs) {
+  const out = segs.map(s => [...s])
+  for (let s = 0; s < out.length - 1; s++) {
+    const [t, k] = out[s], nx = out[s + 1]
+    if (!k || k === 'bud' || nx[1] || String(t).length > 14) continue
+    const m = String(nx[0]).match(/^([가-힣]+[.,!?]?|[.,!?])/)
+    if (m) { out[s][2] = m[0]; nx[0] = String(nx[0]).slice(m[0].length) }
+  }
+  return out
+}
 // 넓게 보기 덮개: 가장자리가 구름처럼 일렁이는 흰 막(가운데가 뚫림). 필터가 무거워 처음 한 번만 1/4 크기 그림으로 굽는다
 const VEIL = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3160 1500" width="790" height="375"><defs><filter id="c" x="-40%" y="-40%" width="180%" height="180%"><feTurbulence type="fractalNoise" baseFrequency=".0032" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="240" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="44"/></filter><mask id="m"><rect width="3160" height="1500" fill="#fff"/><circle cx="1580" cy="750" r="560" fill="#000" filter="url(#c)"/></mask></defs><rect width="3160" height="1500" fill="#F7F7F7" fill-opacity=".92" mask="url(#m)"/></svg>'
 let veilUrl = null
@@ -64,6 +75,8 @@ export default function Read(ctx) {
   const [over, setOver] = useState(null)
   const [mode, setMode] = useState('flat')
   const [wide, setWide] = useState(false)
+  // 지도를 한 번 끌면 모바일 안내 글을 숨긴다
+  const [moved, setMoved] = useState(false)
   const lock = useRef(0)
   // 예산 칩: 문장 속 칩을 누르면 그 아래에 처음 드는 돈 · 매달 내는 돈 고르기가 열린다
   const [bop, setBop] = useState(null)
@@ -230,14 +243,20 @@ export default function Read(ctx) {
   }, [i, hidden])
   const ctl = { layer, d3: mode !== 'flat', sat: mode === 'sat', fk: cur.fk || 'both', home: i, look: wide, off: hidden || veil }
   return (
-    <div ref={rootRef} className={'read' + (pin ? ' pinning' : '') + (wide ? ' wide' : '') + (hidden ? ' off' : '') + (cur.vis ? ' pics' : '') + (ring ? ' ringon' : '') + (fast ? ' fast' : '')} onWheel={wheel}>
+    <div ref={rootRef} className={'read' + (pin ? ' pinning' : '') + (wide ? ' wide' : '') + (hidden ? ' off' : '') + (cur.vis ? ' pics' : '') + (ring ? ' ringon' : '') + (fast ? ' fast' : '') + (atEnd ? ' end' : '')} onWheel={wheel}>
       <div className="paras" aria-live="polite" {...touch}>
         {P.map((p, j) => {
           const d = j - i, o = {}
-          const body = words(p.node ?? p.segs.map(([t, k], s) => (k === 'bud' ? <button key={s} className={'bud' + (bop ? ' on' : '')} onClick={e => { if (j !== i || !setBudget) return; e.stopPropagation(); bop ? setBop(null) : openBudget(e.currentTarget) }} aria-expanded={!!bop}>{t}</button> : k ? <b key={s} className={k}>{t}</b> : <span key={s}>{t}</span>)), o)
+          const body = words(p.node ?? glueSegs(p.segs).map(([t, k, tail], s) => (k === 'bud' ? <button key={s} className={'bud' + (bop ? ' on' : '')} onClick={e => { if (j !== i || !setBudget) return; e.stopPropagation(); bop ? setBop(null) : openBudget(e.currentTarget) }} aria-expanded={!!bop}>{t}</button> : k && tail ? <span key={s} className="nw"><b className={k}>{t}</b>{tail}</span> : k ? <b key={s} className={k}>{t}</b> : <span key={s}>{t}</span>)), o)
           return (
             <div key={p.id} className={'para' + (d === 0 && !hidden ? ' on' : '')} style={{ '--d': d, '--n': Math.max(1, o.n - 1) }} data-d={Math.max(-2, Math.min(2, d))} onClick={() => d && go(j)} aria-hidden={d !== 0}>
               {body}
+              {atEnd && j === P.length - 1 && (
+                <div className="endrow" onClick={e => e.stopPropagation()}>
+                  <button className="pri" onClick={onPlaces}>다른 자리 보기</button>
+                  <button className="sec" onClick={onHome}>처음으로</button>
+                </div>
+              )}
             </div>
           )
         })}
@@ -251,7 +270,7 @@ export default function Read(ctx) {
           ))}
         </div>
       )}
-      <div ref={lensRef} style={span || undefined} className={'lens' + (free ? ' free' : '')} onWheel={e => free && e.stopPropagation()}>
+      <div ref={lensRef} style={span || undefined} className={'lens' + (free ? ' free' : '') + (moved ? ' moved' : '')} onWheel={e => free && e.stopPropagation()} onPointerMove={e => { if (e.buttons && !moved) setMoved(true) }}>
         <div className="disc">
           <LineMap report={report} bld={bld} radius={300} center={300} shown budget={budget} bare ctl={ctl} pts={F.pts}
             active={null} focus={null} onActive={noop} onPick={noop} onMove={noop} />
@@ -270,7 +289,7 @@ export default function Read(ctx) {
                   <i>{k + 1}</i>
                   <span><b>{s.dir}쪽 {s.dist}m</b><em>{F.W} {rec.me.riv}→{s.riv}곳 · 가게 {rec.me.sh}→{s.sh}곳{s.fit ? '' : ' · 예산 밖'}</em></span>
                 </button>
-              )) : <span className="none">200m 안에 여기보다 나은 빈 가게가 없어요</span>}
+              )) : <span className="none">200m 안에 여기보다 나은 공실이 없어요</span>}
             </div>
             <b className="at">{!pin.seoul ? '서울 밖이에요' : pin.at ? shortAddr(pin.at.address) : '주소 찾는 중…'}</b>
             <em className="dist">{pin.go ? '새 자리 리포트를 만드는 중…' : pin.d < 5 ? '지금 자리' : '원래 자리에서 ' + (pin.d < 1000 ? pin.d + 'm' : (pin.d / 1000).toFixed(1) + 'km')}</em>
@@ -293,6 +312,14 @@ export default function Read(ctx) {
             </button>
           ))}
         </div>
+        {/* 범례: 지금 층에 보이는 것만 */}
+        <ul className="lgd" aria-label="범례">
+          <li><i className="me" />내 자리</li>
+          {(layer === 'bcol' || layer === 'shops') && <li><i className="vac" />공실</li>}
+          {layer === 'bcol' && <><li><i className="same" />같은 업종</li><li><i className="oth" />다른 가게</li></>}
+          {layer === 'shops' && <li><i className="same" />모든 가게</li>}
+        </ul>
+        <p className="src">출처: {layer === 'flow' ? '서울시 생활인구 2026년 10월 · ' : layer === 'bcol' ? '공실 지방행정 인허가 · ' : ''}{mode === 'sat' ? '위성 Esri World Imagery · ' : ''}<span style={{ whiteSpace: 'nowrap' }}>지도 © OpenStreetMap</span></p>
       </div>
       <div className="rvis" aria-hidden={!cur.vis}>
         {P.filter(p => p.pic).map(p => <div key={p.id} className={'pv pv-' + p.vis + (cur.id === p.id ? ' seen' : '')}><div className="in">{p.pic}</div></div>)}
@@ -332,7 +359,7 @@ function BudgetSlide({ name, list, v, label, count, set }) {
   const k = Math.max(0, list.indexOf(v)), last = list.length - 1
   return (
     <div className="brow">
-      <p className="bhead"><span>{name}</span><b>{label(v)}</b><i>빈 가게 {count(v)}곳</i></p>
+      <p className="bhead"><span>{name}</span><b>{label(v)}</b><i>공실 {count(v)}곳</i></p>
       <div className="bslide" style={{ '--p': k / last }}>
         <i className="bfill" />
         <input type="range" min={0} max={last} step={1} value={k} onChange={e => set(list[+e.target.value])} aria-label={name} aria-valuetext={label(v)} />
