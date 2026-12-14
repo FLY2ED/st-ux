@@ -154,7 +154,7 @@ function bcColor(fk, ids = [], budget) {
 }
 // 둥근 렌즈(v2) 건물 색: 다른 건물은 땅보다 한 단계 밝은 남색 회색, 가게는 그보다 밝게
 // 문장(fk)이나 층에 따라 밝힐 것만 밝히고, 유동인구·공고 층에선 모두 낮춘다
-const BD = { tgt: '#4170F5', cafe: '#F7F7F7', empty: '#FF7A26', shop: '#4E586F', none: '#353D51' }
+const BD = { tgt: '#4170F5', cafe: '#F7F7F7', all: '#F7F7F7', empty: '#FF7A26', shop: '#4E586F', none: '#353D51' }
 // off: 리포트가 아직 가려져 있을 때 · 내 자리만 파랗고 나머지는 빈 건물 색 (드러나면 여기서부터 번져 칠한다)
 const OFF = ['case', KEYX.tgt, BD.tgt, BD.none]
 function bareColor(fk, layer, budget, off) {
@@ -166,12 +166,12 @@ function bareColor(fk, layer, budget, off) {
   const over = budget ? ['any', ['>', ['coalesce', ['get', 'start'], 0], budget.start], ['>', ['coalesce', ['get', 'month'], 0], budget.month]] : false
   return ['case', KEYX.tgt, BD.tgt,
     // 문장은 걸어서 5분(300m) 안 카페만 말하므로 그 밖 카페는 낮춘다
-    ['all', KEYX.cafe, ['<=', ['coalesce', ['get', 'dist'], 9999], 300]], cafeOn ? BD.cafe : '#7B8497',
-    KEYX.cafe, all ? BD.cafe : '#7B8497',
+    ['all', KEYX.cafe, ['<=', ['coalesce', ['get', 'dist'], 9999], 300]], cafeOn ? (all ? BD.all : BD.cafe) : '#7B8497',
+    KEYX.cafe, all ? BD.all : '#7B8497',
     // 공실은 늘 밝은 주황. 예산 밖이면 같은 계열로 조금만 낮춘다
     ['all', KEYX.empty, over], emptyOn ? '#DD6D28' : '#824A2C',
     KEYX.empty, emptyOn ? BD.empty : '#824A2C',
-    KEYX.shop, all ? BD.cafe : BD.shop, BD.none]
+    KEYX.shop, all ? BD.all : BD.shop, BD.none]
 }
 export const BC_KEYS = [['cafe', '카페'], ['empty', '공실'], ['shop', '다른 가게'], ['tgt', '내 자리']]
 const eo = v => 1 - Math.pow(1 - v, 3)
@@ -226,7 +226,9 @@ function roam(map, wheel) {
 }
 
 // ctl: 밖에서 정하는 층·보기 { layer, d3, sat, fk } · bare: 버튼·범례 없이 지도만(둥근 렌즈) · pts: 'list' 층에 찍을 점 [{lon, lat, t}]
-export default function LineMap({ report, bld, radius, active, onActive, onPick, shown, focus, center, budget, onMove, ctl, bare, pts }) {
+export default function LineMap({ report, bld, radius, active, onActive, onPick, shown, focus, center, budget, onMove, ctl, bare, pts, kc }) {
+  // 고른 업종의 원색으로 같은 업종 건물을 칠한다 (리포트마다 지도를 새로 만든다)
+  BD.cafe = kc || '#F7F7F7'
   // 처음엔 위성 사진 없이 건물을 세운 3D (위성은 스위치로 켠다)
   const [d3S, setD3] = useState(true)
   const [satS, setSat] = useState(false)

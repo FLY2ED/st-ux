@@ -243,7 +243,7 @@ export default function Read(ctx) {
   }, [i, hidden])
   const ctl = { layer, d3: mode !== 'flat', sat: mode === 'sat', fk: cur.fk || 'both', home: i, look: wide, off: hidden || veil }
   return (
-    <div ref={rootRef} className={'read' + (pin ? ' pinning' : '') + (wide ? ' wide' : '') + (hidden ? ' off' : '') + (cur.vis ? ' pics' : '') + (ring ? ' ringon' : '') + (fast ? ' fast' : '') + (atEnd ? ' end' : '')} onWheel={wheel}>
+    <div ref={rootRef} style={{ '--kc': what?.color || '#FFFFFF' }} className={'read' + (pin ? ' pinning' : '') + (wide ? ' wide' : '') + (hidden ? ' off' : '') + (cur.vis ? ' pics' : '') + (ring ? ' ringon' : '') + (fast ? ' fast' : '') + (atEnd ? ' end' : '')} onWheel={wheel}>
       <div className="paras" aria-live="polite" {...touch}>
         {P.map((p, j) => {
           const d = j - i, o = {}
@@ -272,7 +272,7 @@ export default function Read(ctx) {
       )}
       <div ref={lensRef} style={span || undefined} className={'lens' + (free ? ' free' : '') + (moved ? ' moved' : '')} onWheel={e => free && e.stopPropagation()} onPointerMove={e => { if (e.buttons && !moved) setMoved(true) }}>
         <div className="disc">
-          <LineMap report={report} bld={bld} radius={300} center={300} shown budget={budget} bare ctl={ctl} pts={F.pts}
+          <LineMap report={report} bld={bld} radius={300} center={300} shown budget={budget} bare ctl={ctl} pts={F.pts} kc={what?.color}
             active={null} focus={null} onActive={noop} onPick={noop} onMove={noop} />
         </div>
         {/* 넓게 보기 덮개: 가장자리가 구름처럼 일렁이는 흰 막. 바깥에서부터 안으로 스르륵 덮인다 */}
@@ -317,7 +317,7 @@ export default function Read(ctx) {
           <li><i className="me" />내 자리</li>
           {(layer === 'bcol' || layer === 'shops') && <li><i className="vac" />공실</li>}
           {layer === 'bcol' && <><li><i className="same" />같은 업종</li><li><i className="oth" />다른 가게</li></>}
-          {layer === 'shops' && <li><i className="same" />모든 가게</li>}
+          {layer === 'shops' && <li><i className="all" />모든 가게</li>}
         </ul>
         <p className="src">출처: {layer === 'flow' ? '서울시 생활인구 2026년 10월 · ' : layer === 'bcol' ? '공실 지방행정 인허가 · ' : ''}{mode === 'sat' ? '위성 Esri World Imagery · ' : ''}<span style={{ whiteSpace: 'nowrap' }}>지도 © OpenStreetMap</span></p>
       </div>

@@ -6,9 +6,10 @@ import { PRESETS, pp } from './data.js'
 import Sources from './Sources.jsx'
 
 // 업종 사진 원 8개 (사진이 없는 업종은 찾기로 고르면 빈 원으로 나온다)
-const KINDS = [['베이커리', '빵/도넛', 'bakery'], ['분식', '김밥/만두/분식', 'snack'], ['카페', '카페', 'cafe'], ['국수집', '국수/칼국수', 'noodle'],
-  ['중국집', '중국집', 'chinese'], ['치킨', '치킨', 'chicken'], ['고깃집', '돼지고기 구이/찜', 'bbq'], ['미용실', '미용실', 'salon']]
-  .map(([t, cat, key]) => ({ t, cat, key, img: './pick/kind-' + key + '.jpg' }))
+// 업종마다 원색 하나 (검정 바탕 위 RGB 원색). 파랑은 내 자리, 주황은 공실이라 쓰지 않는다
+const KINDS = [['베이커리', '빵/도넛', 'bakery', '#FFFF00'], ['분식', '김밥/만두/분식', 'snack', '#FF00FF'], ['카페', '카페', 'cafe', '#00FFFF'], ['국수집', '국수/칼국수', 'noodle', '#FFFFFF'],
+  ['중국집', '중국집', 'chinese', '#FF0000'], ['치킨', '치킨', 'chicken', '#00FF00'], ['고깃집', '돼지고기 구이/찜', 'bbq', '#FF5C8A'], ['미용실', '미용실', 'salon', '#B26BFF']]
+  .map(([t, cat, key, color]) => ({ t, cat, key, color, img: './pick/kind-' + key + '-c.jpg' }))
 // 자리 사진 원 3개: 화면 자리(x, y 가운데·d 지름)
 const SPOTS = [['성수역', 'alley', 360, 330, 250], ['강남역', 'avenue', 650, 280, 210], ['공릉로 232', 'campus', 560, 600, 290]]
   .map(([label, key, x, y, d]) => ({ ...PRESETS.find(p => p.label === label), key, x, y, d, img: './pick/place-' + key + '.jpg' }))
@@ -59,6 +60,15 @@ function Roll({ v }) {
 }
 
 const GAP = 520, FA = 12
+// 자리 사진 원 셋은 같은 크기로 한 줄 (가운데 x, 가운데 y, 지름)
+const LAY = [[360, 440, 280], [720, 440, 280], [1080, 440, 280]]
+// 사진 원 둘레 점: 점 하나 = 걸어서 5분 안 가게 1곳. 같은 업종은 업종 색, 공실은 주황, 나머지 칸은 흐리게
+function SpotRing({ d, same, vac }) {
+  const R = d / 2 + 18, S = 100, half = R + 6
+  return <svg className="pk-pr" viewBox={-half + ' ' + -half + ' ' + half * 2 + ' ' + half * 2} style={{ inset: -(half - d / 2) }} aria-hidden="true">
+    {Array.from({ length: S }, (_, j) => { const a = (j / S) * Math.PI * 2 - Math.PI / 2; return <circle key={j} cx={(Math.cos(a) * R).toFixed(1)} cy={(Math.sin(a) * R).toFixed(1)} r={2.6} className={j < same ? 's' : j < same + vac ? 'v' : 'e'} style={{ '--j': j / S }} /> })}
+  </svg>
+}
 export default function Pick({ open, picked, gone, active, what, boot, onKind, onPlace, onBack }) {
   const [cats, setCats] = useState([])
   const [cmp, setCmp] = useState(null)
@@ -141,12 +151,12 @@ export default function Pick({ open, picked, gone, active, what, boot, onKind, o
   const spot = (s, el) => { setHv(-1); onPlace(s, el, s.img) }
   const hover = i => ({ onMouseEnter: () => setHv(i), onMouseLeave: () => setHv(-1) })
   return (
-    <div className={'pk-in' + (open ? ' s2' : '') + (gone ? ' gone' : '') + (fast ? ' fast' : '') + (enter ? ' enter' : '')} onWheel={wheel}>
+    <div className={'pk-in' + (open ? ' s2' : '') + (gone ? ' gone' : '') + (fast ? ' fast' : '') + (enter ? ' enter' : '')} style={{ '--kc': (open ? what.color : kind?.color) || '#FFFFFF' }} onWheel={wheel}>
       {/* 처음 열 때만: 가운데 점이 선 원으로 커진다 (사진 원 자리) */}
       {boot && <svg className="pk-boot" viewBox="-250 -250 500 500" aria-hidden="true"><circle className="bc" r="240" pathLength="1" /><circle className="bd" r="5" /></svg>}
       <div className="pk-col" ref={colRef}>
         {list.map((c, j) => (
-          <div key={c.cat + j} className={'pk-kc' + (j === k ? ' on' : '')} style={{ top: 150 + j * GAP, '--dd': Math.abs(j - k) }}>
+          <div key={c.cat + j} className={'pk-kc' + (j === k ? ' on' : '')} style={{ top: 150 + j * GAP, '--dd': Math.abs(j - k), '--kc': c.color || '#FFFFFF' }}>
             <div className="pk-rg"><Ring n={nOf(c)} /></div>
             <div className={'ph' + (c.img ? '' : ' none')} style={{ backgroundImage: c.img ? 'url(' + c.img + ')' : undefined, backgroundPosition: '50% ' + Math.max(0, Math.min(100, 50 + (j - k) * 24)) + '%' }}
               onClick={() => (j === k ? pick(j) : setCur(j))} />
@@ -183,28 +193,18 @@ export default function Pick({ open, picked, gone, active, what, boot, onKind, o
         </button>
         {SPOTS.map((s, i) => {
           const r = num?.[s.key]
+          const [x, y, w] = LAY[i]
           return (
             <div key={s.key} className={'pk-pc' + (hv === i ? ' hv' : '')} data-label={s.label}
-              style={{ left: s.x - s.d / 2, top: s.y - s.d / 2, width: s.d, height: s.d, '--tx': 560 - s.x + 'px', '--ty': 450 - s.y + 'px', '--d': .35 + i * .09 + 's' }}>
+              style={{ left: x - w / 2, top: y - w / 2, width: w, height: w, '--tx': 560 - x + 'px', '--ty': 450 - y + 'px', '--d': .35 + i * .09 + 's' }}>
+              {r && <SpotRing d={w} same={r[0]} vac={r[1]} />}
               <div className="ph" style={{ backgroundImage: 'url(' + s.img + ')' }} {...hover(i)} onClick={e => spot(s, e.currentTarget)} />
-              {r && <div className="pv"><b>{r[0]}곳</b><span>{W} · 걸어서 5분</span><i>공실 {r[1]}곳</i></div>}
-              <div className="lb"><b>{s.label}</b><span>{s.sub}</span></div>
+              <div className="lb"><b>{s.label}</b><span>{s.sub}</span>{r && <em><strong>{W} {r[0]}곳</strong><u>공실 {r[1]}곳</u></em>}</div>
             </div>
           )
         })}
         <div className="pk-t2">
           <h3><span>{W}<span>{pp(W, '을', '를').slice(W.length)}</span></span><br /><span>어디에 차릴까요?</span></h3>
-          <ul>
-            {SPOTS.map((s, i) => {
-              const r = num?.[s.key]
-              return (
-                <li key={s.key} className={hv === i ? 'hv' : ''} {...hover(i)} onClick={() => spot(s, document.querySelector('.pk-pc[data-label="' + s.label + '"] .ph'))}>
-                  <i style={{ backgroundImage: 'url(' + s.img + ')' }} />
-                  <div><b>{s.label}</b><span>{s.sub}</span>{r && <em>{W} {r[0]}곳 · <u>공실 {r[1]}곳</u></em>}</div>
-                </li>
-              )
-            })}
-          </ul>
           <div className={'pk-addr' + (typing ? ' on' : '')} onClick={() => setTyping(true)}>
             <i>+</i>
             <div>{typing

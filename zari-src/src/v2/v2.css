@@ -693,7 +693,7 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0}
 @media (prefers-reduced-motion:reduce){.pk *{transition-duration:.01s!important;transition-delay:0s!important}}
 
 /* 첫 화면(업종 고르기) 검은 바탕. 자리 화면 남색 판으로 이어지고, 섬·로고는 자리 화면의 밝은 모양(.dark)을 그대로 쓴다 */
-.v2{--night:#0B0D11;transition:background-color .6s var(--ease)}
+.v2{--night:#000;transition:background-color .6s var(--ease)}
 .v2:is(.s-what,.s-where){background-color:var(--night)}
 .pk-in{color:#F2F3F5}
 .pk-rg svg{fill:#E9EBEF}
@@ -966,3 +966,51 @@ html[data-intro=out] .v2 .isl-bar>*{animation:inFade .4s .65s both}
   .endrow,.src,.lgd{display:none}
   .lens .look{text-shadow:none}
 }
+
+/* 교수님 원색: 순수 검정 바탕, 업종마다 원색 하나(--kc). 사진 원 둘레 점·고른 업종 이름·가게 수가 그 색 */
+.pk-rg svg{fill:var(--kc)}
+.pk-fan li.on span{color:var(--kc);transition:font-size .4s,opacity .4s,filter .4s,color .4s}
+.pk-pill{background:transparent;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.pk-pill .roll{color:var(--kc)}
+.pk-pill .key{border-left-color:rgba(255,255,255,.22)}
+.pk-pill .key i{background:var(--kc)}
+.pk-kc .ph,.pk-kc .ph.none{background-color:#111}
+.pk-c2{background:#000;box-shadow:0 0 0 calc(var(--ex,0px) + var(--ey,0px) + 40px) #000}
+.pk-t2 h3>span:first-child{color:var(--kc)}
+.pk-chip b{color:var(--kc)}
+
+.pk-fly.blank{background:#111}
+
+/* 리포트도 검정 바탕 + 업종 원색: 색 토큰을 .read 안에서 뒤집어 그림·차트가 같이 바뀐다 */
+.read{--bg:#000;--ink:#F2F3F5;--line:#2A2D33;--mute:#9AA0AA;--gray:#7A808B;--or-text:#FF8A3D;--ringc:#2A2D33;background:#000}
+.para b.k{color:var(--kc)}
+.para .bud{background:#1C1E22;box-shadow:inset 0 -2px 0 rgba(255,255,255,.18)}
+.para .bud:hover,.para .bud.on{background-color:#2A2D33}
+.disc{background:#0A0B0D}
+.lgd i.same{background:var(--kc);box-shadow:none}
+.lgd i.all{background:#F7F7F7}
+.bpop{background:#14161A;color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08)}
+.read .disc{--ink:#08090B;--bg:#F7F7F7;--line:#D5D8DE;--mute:#6B7180;--gray:#A3A8B2;background:#08090B}
+
+/* 자리 화면: 같은 크기 원 셋을 한 줄로, 둘레 점이 걸어서 5분 안 가게 수. 사진은 흑백, 마우스를 올린 자리만 원래 색 */
+.pk-c2 .pk-pc .ph{filter:grayscale(1) contrast(1.08) brightness(.82)}
+.pk-c2.hv .pk-pc .ph{opacity:.45}
+.pk-c2.hv .pk-pc.hv .ph{opacity:1;filter:none}
+.pk-pr{position:absolute;overflow:visible;pointer-events:none}
+.pk-pr circle.s{fill:var(--kc)}.pk-pr circle.v{fill:var(--or)}.pk-pr circle.e{fill:#fff;opacity:.12}
+@media (prefers-reduced-motion:no-preference){
+  .pk-pr circle{opacity:0;transition:opacity .2s}
+  .s2 .pk-pr circle{opacity:1;transition-delay:calc(.9s + var(--j) * .6s)}
+  .s2 .pk-pr circle.e{opacity:.12}
+}
+.pk-c2 .pk-t2{left:0;right:0;top:118px;width:auto;text-align:center}
+.pk-c2 .pk-t2 h3{font-size:44px;margin:0}
+.pk-c2 .pk-t2 h3 br{display:none}.pk-c2 .pk-t2 h3>span:last-child{margin-left:.3em}
+.pk-c2 .pk-addr{position:absolute;left:calc(50% - 110px);top:624px;width:320px;margin:0}
+.pk-c2 .pk-res{position:absolute;left:0;right:0;top:688px;margin:0;padding:0;display:flex;justify-content:center;gap:34px}
+.pk-c2 .pk-res li{flex:none}
+.pk-c2 .pk-pc .lb{top:calc(100% + 38px)}
+.pk-pc .lb em{display:flex;justify-content:center;gap:10px;margin-top:6px;font-style:normal;font-size:14px}
+.pk-pc .lb strong{color:var(--kc);font-weight:600}
+.pk-pc .lb u{text-decoration:none;color:var(--or)}
+.s2 .pk-c2 .pk-bg{opacity:0}
