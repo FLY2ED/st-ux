@@ -941,7 +941,7 @@ html[data-intro=out] .v2 .isl-bar>*{animation:inFade .4s .65s both}
 .lgd i.me{border-radius:50%;background:var(--blue)}
 .lgd i.vac{background:var(--or-mark)}
 .lgd i.same{background:#F7F7F7;box-shadow:inset 0 0 0 1.5px var(--mute)}
-.lgd i.oth{background:#4E586F}
+.lgd i.oth{background:#55575B}
 .read.wide .lgd{opacity:0;pointer-events:none}
 /* 걸어서 5분 원 위 글: 원 선 위에 남색 알약 이름표로 앉힌다 */
 .r5{display:block;padding:2px 8px;border-radius:999px;background:rgba(28,34,48,.86);color:#E4E8EF;font-size:12px;font-weight:500;opacity:1;white-space:nowrap;pointer-events:none;transition:opacity .45s}
@@ -1014,3 +1014,5 @@ html[data-intro=out] .v2 .isl-bar>*{animation:inFade .4s .65s both}
 .pk-pc .lb strong{color:var(--kc);font-weight:600}
 .pk-pc .lb u{text-decoration:none;color:var(--or)}
 .s2 .pk-c2 .pk-bg{opacity:0}
+/* 리포트: 1440×900 판 밖(창이 판보다 길거나 넓을 때 위아래·양옆)도 검게 */
+html[data-step=read],html[data-step=read] body{background:#000}

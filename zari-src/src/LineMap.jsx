@@ -154,7 +154,8 @@ function bcColor(fk, ids = [], budget) {
 }
 // 둥근 렌즈(v2) 건물 색: 다른 건물은 땅보다 한 단계 밝은 남색 회색, 가게는 그보다 밝게
 // 문장(fk)이나 층에 따라 밝힐 것만 밝히고, 유동인구·공고 층에선 모두 낮춘다
-const BD = { tgt: '#4170F5', cafe: '#F7F7F7', all: '#F7F7F7', empty: '#FF7A26', shop: '#4E586F', none: '#353D51' }
+// 리포트가 검은 바탕이라 다른 건물·길은 푸른 기 없는 회색으로. 파랑은 내 자리에만
+const BD = { tgt: '#4170F5', cafe: '#F7F7F7', far: '#6E6E6E', all: '#F7F7F7', empty: '#FF7A26', shop: '#55575B', none: '#26272A' }
 // off: 리포트가 아직 가려져 있을 때 · 내 자리만 파랗고 나머지는 빈 건물 색 (드러나면 여기서부터 번져 칠한다)
 const OFF = ['case', KEYX.tgt, BD.tgt, BD.none]
 function bareColor(fk, layer, budget, off) {
@@ -166,8 +167,8 @@ function bareColor(fk, layer, budget, off) {
   const over = budget ? ['any', ['>', ['coalesce', ['get', 'start'], 0], budget.start], ['>', ['coalesce', ['get', 'month'], 0], budget.month]] : false
   return ['case', KEYX.tgt, BD.tgt,
     // 문장은 걸어서 5분(300m) 안 카페만 말하므로 그 밖 카페는 낮춘다
-    ['all', KEYX.cafe, ['<=', ['coalesce', ['get', 'dist'], 9999], 300]], cafeOn ? (all ? BD.all : BD.cafe) : '#7B8497',
-    KEYX.cafe, all ? BD.all : '#7B8497',
+    ['all', KEYX.cafe, ['<=', ['coalesce', ['get', 'dist'], 9999], 300]], cafeOn ? (all ? BD.all : BD.cafe) : BD.far,
+    KEYX.cafe, all ? BD.all : BD.far,
     // 공실은 늘 밝은 주황. 예산 밖이면 같은 계열로 조금만 낮춘다
     ['all', KEYX.empty, over], emptyOn ? '#DD6D28' : '#824A2C',
     KEYX.empty, emptyOn ? BD.empty : '#824A2C',
@@ -229,6 +230,8 @@ function roam(map, wheel) {
 export default function LineMap({ report, bld, radius, active, onActive, onPick, shown, focus, center, budget, onMove, ctl, bare, pts, kc }) {
   // 고른 업종의 원색으로 같은 업종 건물을 칠한다 (리포트마다 지도를 새로 만든다)
   BD.cafe = kc || '#F7F7F7'
+  // 5분 밖 같은 업종은 업종 색을 검정 쪽으로 낮춘 색
+  BD.far = 'rgb(' + rgb(BD.cafe).map(v => Math.round(v * .42)).join(',') + ')'
   // 처음엔 위성 사진 없이 건물을 세운 3D (위성은 스위치로 켠다)
   const [d3S, setD3] = useState(true)
   const [satS, setSat] = useState(false)
@@ -325,7 +328,8 @@ export default function LineMap({ report, bld, radius, active, onActive, onPick,
       if (bare) {
         // 렌즈: 반경 밖 건물도 낮은 남색 회색 면으로, 길은 세 단계 회색 선으로
         map.addLayer({ id: 'bfill', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 13, paint: { 'fill-color': BD.none } }, 'rail')
-        const RD = { 'road-minor': ['#3E4759', .6], 'road-mid': ['#5A647A', 1.1], 'road-major': ['#8C95A9', 2.2], rail: ['#3E4759', .6] }
+        const RD = { 'road-minor': ['#333436', .6], 'road-mid': ['#4C4D50', 1.1], 'road-major': ['#86888C', 2.2], rail: ['#333436', .6] }
+        map.setPaintProperty('water', 'fill-color', '#16171A')
         for (const [id, [c, w]] of Object.entries(RD)) { map.setPaintProperty(id, 'line-color', c); map.setPaintProperty(id, 'line-width', w) }
         // 건물 윗면이 조명에 밝아지지 않게 (시안처럼 낮은 남색 그대로)
         map.setLight({ anchor: 'viewport', color: '#ffffff', intensity: .12 })
