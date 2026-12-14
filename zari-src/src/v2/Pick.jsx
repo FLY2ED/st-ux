@@ -3,6 +3,7 @@ import { wheelStepper, spring } from './wheel.js'
 import { findCat, search } from '../search.js'
 import { loadCats, loadCmp } from '../report.js'
 import { PRESETS, pp } from './data.js'
+import Sources from './Sources.jsx'
 
 // 업종 사진 원 8개 (사진이 없는 업종은 찾기로 고르면 빈 원으로 나온다)
 const KINDS = [['베이커리', '빵/도넛', 'bakery'], ['분식', '김밥/만두/분식', 'snack'], ['카페', '카페', 'cafe'], ['국수집', '국수/칼국수', 'noodle'],
@@ -39,7 +40,7 @@ export function ringDots(n) {
 function Ring({ n }) {
   const d = useMemo(() => ringDots(n), [n])
   // 고른 업종이 되면 진한 점이 12시부터 시계 방향으로 차례로 찬다 (알약 숫자가 오르는 시간과 같이)
-  return <svg viewBox="-300 -300 600 600" aria-hidden="true">{d.map((p, j) => <circle key={j} cx={p.x} cy={p.y} r={p.r} className={p.f ? 'f' : 'o'} style={{ '--o': p.o }} />)}</svg>
+  return <svg viewBox="-300 -300 600 600" aria-hidden="true">{d.map((p, j) => <circle key={j} cx={p.x} cy={p.y} r={p.r} className={p.f ? 'f' : 'o'} style={{ '--o': p.o, '--t': j / d.length }} />)}</svg>
 }
 
 // 알약 숫자는 앞 값에서 굴러 바뀐다
@@ -58,7 +59,7 @@ function Roll({ v }) {
 }
 
 const GAP = 520, FA = 12
-export default function Pick({ open, picked, gone, active, what, onKind, onPlace, onBack }) {
+export default function Pick({ open, picked, gone, active, what, boot, onKind, onPlace, onBack }) {
   const [cats, setCats] = useState([])
   const [cmp, setCmp] = useState(null)
   useEffect(() => { loadCats().then(c => setCats(c || [])); loadCmp().then(setCmp) }, [])
@@ -107,10 +108,12 @@ export default function Pick({ open, picked, gone, active, what, onKind, onPlace
   useLayoutEffect(() => { sp.current.set(k) }, [k])
   useEffect(() => () => sp.current.stop(), [])
   const inp = useRef(null)
+  // 데이터 출처 창
+  const [srcOpen, setSrcOpen] = useState(false), srcBtn = useRef(null)
   useEffect(() => {
     if (!step1) return
     const on = e => {
-      if (e.target.closest?.('.pk-t2')) return
+      if (e.target.closest?.('.pk-t2,.pk-src') || srcOpen) return
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { setCur(v => Math.min(list.length - 1, v + 1)); e.preventDefault() }
       else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { setCur(v => Math.max(0, v - 1)); e.preventDefault() }
       else if (e.key === 'Enter') pick(k)
@@ -139,6 +142,8 @@ export default function Pick({ open, picked, gone, active, what, onKind, onPlace
   const hover = i => ({ onMouseEnter: () => setHv(i), onMouseLeave: () => setHv(-1) })
   return (
     <div className={'pk-in' + (open ? ' s2' : '') + (gone ? ' gone' : '') + (fast ? ' fast' : '') + (enter ? ' enter' : '')} onWheel={wheel}>
+      {/* 처음 열 때만: 가운데 점이 선 원으로 커진다 (사진 원 자리) */}
+      {boot && <svg className="pk-boot" viewBox="-250 -250 500 500" aria-hidden="true"><circle className="bc" r="240" pathLength="1" /><circle className="bd" r="5" /></svg>}
       <div className="pk-col" ref={colRef}>
         {list.map((c, j) => (
           <div key={c.cat + j} className={'pk-kc' + (j === k ? ' on' : '')} style={{ top: 150 + j * GAP, '--dd': Math.abs(j - k) }}>
@@ -164,7 +169,9 @@ export default function Pick({ open, picked, gone, active, what, onKind, onPlace
         <b>서울에서 가게 차릴 자리 찾기</b>
         <p>업종과 자리를 고르면, 걸어서 5분 안의 같은 업종 가게·매출·지나가는 사람·빈 가게·드는 돈을 서울시 공공 데이터로 한 번에 보여 줘요.</p>
         <ol><li>업종 고르기</li><li>자리 고르기</li><li>리포트 읽기</li></ol>
+        <button ref={srcBtn} className="pk-src" onClick={() => setSrcOpen(true)} aria-haspopup="dialog">데이터 출처</button>
       </div>
+      {srcOpen && <Sources back={srcBtn} onClose={() => setSrcOpen(false)} />}
       <label className="pk-lede"><input ref={inp} value={q} onChange={e => setQ(e.target.value)} placeholder="무엇을 차릴까요 · 업종 이름으로 찾기" aria-label="업종 찾기" /></label>
       <p className="pk-hint">휠로 넘기기 · 사진 원 누르기</p>
 

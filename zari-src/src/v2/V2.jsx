@@ -33,6 +33,9 @@ const SPILL = '0 0 0 calc(var(--ex,0px) + var(--ey,0px) + 40px) var(--bg)'
 // 첫 진입 인사 시안 (?intro=a|b|c)
 const INTRO_KIND = (new URLSearchParams(location.search).get('intro') || '').match(/^[abc]$/)?.[0]
 const NAMES = ['업종', '자리', '리포트', '자세히']
+// 페이지를 처음 열 때 한 번만 원 등장 (인사 시안을 볼 때·동작 줄이기 설정이면 생략)
+const BOOT_MS = 2450
+const BOOT = !INTRO_KIND && !matchMedia('(prefers-reduced-motion: reduce)').matches
 const STEPS = ['what', 'where', 'read', 'read']
 
 // 리포트 지도 원이 놓일 화면 자리 (리포트가 아직 안 떴을 때도 같은 자리)
@@ -71,6 +74,19 @@ export default function V2() {
   const [ring, setRing] = useState(false)
   const [jump, setJump] = useState(null)
   const [more, setMore] = useState(false)
+  // 처음 등장: run(도는 중) → still(끝, 첫 화면 짧은 등장도 다시 안 돎) → ''(다른 단계로 가면 평소대로)
+  const [boot, setBoot] = useState(BOOT ? 'run' : '')
+  useEffect(() => {
+    if (boot !== 'run') return
+    const end = () => setBoot('still')
+    const t = setTimeout(end, BOOT_MS)
+    // 아무 키·클릭·휠이면 바로 끝 모습으로 (그 입력은 삼킨다)
+    const skip = e => { e.stopPropagation(); if (e.type === 'click') e.preventDefault(); end() }
+    const ev = ['keydown', 'click', 'wheel']
+    ev.forEach(n => addEventListener(n, skip, { capture: true }))
+    return () => { clearTimeout(t); ev.forEach(n => removeEventListener(n, skip, { capture: true })) }
+  }, [boot])
+  useEffect(() => { if (step > 1) setBoot('') }, [step])
   // 오른쪽 위 섬: 리포트 조작 버튼이 들어갈 자리(acts), 리포트가 열리면 잠깐 펼쳐 보인다(peek)
   const [acts, setActs] = useState(null)
   const [peek, setPeek] = useState(false)
@@ -208,11 +224,11 @@ export default function V2() {
   const navRef = useRef(null)
   const onNudge = () => { const el = navRef.current; if (!el) return; el.classList.remove('nudge'); el.offsetWidth; el.classList.add('nudge') }
   return (
-    <div className={'v2 s-' + STEPS[step - 1] + (s2 && step === 2 ? ' dark' : '')}>
+    <div className={'v2 s-' + STEPS[step - 1] + (step === 1 || (s2 && step === 2) ? ' dark' : '') + (boot ? ' ' + (boot === 'run' ? 'boot' : 'still') : '')}>
       <div className="stage">
         {step <= 2 && <button className="brand" onClick={() => run(1)}>ZARI</button>}
         <div className="pk" ref={pk}>
-          <Pick open={s2} picked={picked} gone={gone} active={step <= 2} what={what}
+          <Pick open={s2} picked={picked} gone={gone} active={step <= 2} what={what} boot={boot === 'run'}
             onKind={w => lock(async () => { setWhat(w); toPlacesFrom(); await wait(1000) })}
             onPlace={(p, el, img) => lock(toRead, p, el, img)} onBack={() => run(1)} />
           <i className="pk-fly" ref={fly} />
