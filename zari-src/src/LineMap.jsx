@@ -452,7 +452,7 @@ export default function LineMap({ report, bld, radius, active, onActive, onPick,
     // 건물 색 지도로 들어오면 원을 크게 맞추고 지도를 고정, 나가면 다시 움직이게
     if (!bare && map.__solo !== undefined && solo !== map.__solo && solo) map.easeTo({ center: [Q.lon, Q.lat], zoom: zoomNow(), padding: { top: padTop() }, duration: 700 })
     // 렌즈: 넓게 보기에서만 모든 가게·생활인구·역·학교를 끌고 확대해 둘러볼 수 있게 (방향키는 문장 넘기기에 양보)
-    if (bare) roam(map, lookRef.current && LOOK.has(layer))
+    if (bare) roam(map, lookRef.current && (ctl?.free || LOOK.has(layer)))
     else lock(map, solo)
     map.__solo = solo
     document.documentElement.classList.toggle('solo', solo)
@@ -522,7 +522,7 @@ export default function LineMap({ report, bld, radius, active, onActive, onPick,
   useEffect(() => {
     const map = mapRef.current
     if (!bare || !map || !ready) return
-    const on = !!ctl?.look && LOOK.has(layer)
+    const on = !!ctl?.look && (ctl?.free || LOOK.has(layer))
     roam(map, on)
     // 넓게 볼 땐 화면만큼 큰 지도를 그리므로 레티나에서 해상도를 1.5배로 묶어 가볍게
     if (map.setPixelRatio) map.setPixelRatio(ctl?.look ? Math.min(devicePixelRatio, 1.5) : devicePixelRatio)
