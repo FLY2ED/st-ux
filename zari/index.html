@@ -164,7 +164,7 @@ main{position:relative;z-index:1}
 .cc.add .ad li:hover b,.cc.add .ad li.on b{text-decoration:underline}
 .cc.add .ad .hn{font:500 13px/1.4 P;color:var(--g);margin:6px 0 0}
 .cloud svg circle{transform-box:fill-box;transform-origin:center}
-.mini img{transition:opacity .25s ease}.mini img.sw{opacity:0}
+.mini img{transition:opacity .25s ease}.gl .mini{flex:0 0 auto;aspect-ratio:auto;overflow:visible}.mini iframe{width:100%;aspect-ratio:1/1;height:auto;border:0;border-radius:6px;display:block;pointer-events:none;background:#08090B}.mini:focus-visible{outline:2px solid #111;outline-offset:3px}.mini img.sw{opacity:0}
 .nx.end{flex-wrap:wrap;row-gap:14px}.nx.end .nq{width:100%;color:var(--g);font-size:16px}.nx a{cursor:pointer}.nx a:hover{text-decoration:underline}.gl .tc span:focus-visible{outline:2px solid #111;outline-offset:2px}.cloud svg text{font-family:P,sans-serif}</style><body>
 <header class="hd"><a class="lo" data-x="home"><b>ZARI</b><span>서울 가게 자리 찾기</span></a>
 <div class="mn" data-s="place report sources"><nav><a data-x="home">업종</a><a data-x="place">자리</a><a data-x="report">리포트</a></nav><nav><a data-x="sources" href="?s=sources">데이터 출처</a><a data-map href="#map">지도 보기</a></nav><nav><a href="?s=report&amp;c=7" data-more>자세히</a></nav></div>
@@ -193,7 +193,7 @@ main{position:relative;z-index:1}
    <div class="lgd"><div><i style="background:#3A3A3A"></i>경영 컨설팅업 456</div><div><i style="background:#FF00FF"></i>광고 대행업 218</div><div><i style="background:#00C853"></i>부동산 중개/대리업 200</div><div><i style="background:#FFB300"></i>세무사 182</div><div style="color:#888">점 하나 = 가게 4곳</div></div>
    <div class="nx"><span>↑ 매출</span><span>↓ 창업비</span></div></div>
   <div class="cloud"><svg id="cloud" viewBox="-228 -228 456 456"></svg><p class="say" id="say">검은 점 하나 = 경영 컨설팅업 가게 4곳</p></div>
-  <div class="gl"><div class="mesh"><i style="background:#00FFFF;left:-15%;top:-10%"></i><i style="background:#FF6A1A;right:-20%;top:30%"></i><i style="background:#2F5BFF;left:10%;bottom:-25%"></i></div><h5><div>리포트 목차<span>17</span></div><button class="tgl" aria-label="목차 접기"></button></h5><div class="tc"><span class="d">요약</span><span class="d">업종 비중</span><span class="d">매출</span><span class="on">주변 업종</span><span class="">창업비</span><span class="">공공 공고</span><span class="">점수</span><span class="">상권 비교</span><span class="">1층 가게</span><span class="">더 좋은 자리</span><span class="">매출 비교</span><span class="">지나가는 사람</span><span class="">사는·일하는 사람</span><span class="">열고 닫은 가게</span><span class="">월세·남는 돈</span><span class="">정리</span><span class="">맞는 업종</span></div><div class="mini"><img src="map.jpg" alt="걸어서 5분 안 지도"></div></div>
+  <div class="gl"><div class="mesh"><i style="background:#00FFFF;left:-15%;top:-10%"></i><i style="background:#FF6A1A;right:-20%;top:30%"></i><i style="background:#2F5BFF;left:10%;bottom:-25%"></i></div><h5><div>리포트 목차<span>17</span></div><button class="tgl" aria-label="목차 접기"></button></h5><div class="tc"><span class="d">요약</span><span class="d">업종 비중</span><span class="d">매출</span><span class="on">주변 업종</span><span class="">창업비</span><span class="">공공 공고</span><span class="">점수</span><span class="">상권 비교</span><span class="">1층 가게</span><span class="">더 좋은 자리</span><span class="">매출 비교</span><span class="">지나가는 사람</span><span class="">사는·일하는 사람</span><span class="">열고 닫은 가게</span><span class="">월세·남는 돈</span><span class="">정리</span><span class="">맞는 업종</span></div><div class="mini" role="button" tabindex="0" aria-label="지도 크게 보기"></div></div>
  </section>
 <section class="srcs" data-s="sources"><div class="sh"><h2>데이터 출처</h2><p>ZARI 화면의 숫자와 지도는 아래 13가지 자료로 만들어요. 기준 시점이 적힌 자료는 그때 받은 거예요.</p></div>
 <ol><li><h3>서울시 상권분석서비스</h3><p>같은 업종 평균 매출과 추세, 지나가는 사람, 사는 사람과 일하는 사람, 상권 점수, 맞는 업종, 뜨는 상권</p><div class="m"><span>기준 매출 2025년 4분기 · 지나가는 사람 2026년 2분기</span><span>서울 열린데이터광장</span><a target="_blank" href="https://data.seoul.go.kr/dataList/OA-15572/S/1/datasetView.do" rel="noopener noreferrer">상권분석서비스(추정매출-상권)</a></div></li>
@@ -246,7 +246,6 @@ for(let j=0;j<(c.max||n);j++){const on=j<n,x=-216+j*st;s+='<circle cx="'+x.toFix
 function list(c){let s='',y=-170;c.lg.forEach(([g,items,col])=>{s+='<text x="-222" y="'+y+'" font-size="15" font-weight="700" fill="#888">'+g+'</text>';y+=34;items.forEach(([a,b])=>{s+='<circle cx="-214" cy="'+(y-5)+'" r="6" fill="'+col+'"/><text x="-198" y="'+y+'" font-size="17" font-weight="600" fill="#111">'+esc(a)+'</text><text x="-198" y="'+(y+22)+'" font-size="13" fill="#888">'+esc(b)+'</text>';y+=54});y+=22});return s}
 function lgd(c){if(c.m==='list')return '';if(c.m==='rows')return c.u?'<div style="color:#888">점 하나 = '+esc(c.u)+'</div>':'';return c.lg.map(([l,n,col,v,o])=>'<div><i style="'+(o?'box-shadow:inset 0 0 0 2px '+col:'background:'+col)+'"></i>'+esc(l)+(c.m==='rows'&&v?' '+esc(v):'')+'</div>').join('')+(c.u?'<div style="color:#888">점 하나 = '+esc(c.u)+'</div>':'')}
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches,MAP=['bcol','bcol','flow','shops','bcol','place','3d','sat','3d','bcol','flow','flow','place','shops','bcol','sat','shops'],mi=$('.mini img');let busy=0,ghosts=[];
-MAP.forEach(n=>{const im=new Image();im.src='mini/'+n+'.jpg'});
 function grab(){return [...sv.querySelectorAll('circle')].map(e=>({x:+e.getAttribute('cx'),y:+e.getAttribute('cy'),r:+e.getAttribute('r'),f:e.getAttribute('fill')==='none'?e.getAttribute('stroke'):e.getAttribute('fill')}))}
 function morph(P){ghosts.forEach(g=>g.remove());ghosts=[];sv.querySelectorAll('text').forEach(t=>t.animate([{opacity:0},{opacity:1}],{duration:RM?0:420,delay:RM?0:260,easing:'ease',fill:'backwards'}));
  const T=[...sv.querySelectorAll('circle')].map(e=>({e,x:+e.getAttribute('cx'),y:+e.getAttribute('cy'),r:+e.getAttribute('r')}));if(RM||!P.length||!T.length)return;
@@ -257,7 +256,12 @@ function morph(P){ghosts.forEach(g=>g.remove());ghosts=[];sv.querySelectorAll('t
   if(!seen.has(t)){seen.add(t);t.e.animate(fr,{...o,delay:d,fill:'backwards'})}
   else{const g=t.e.cloneNode();sv.insertBefore(g,sv.firstChild);ghosts.push(g);g.animate([{...fr[0],opacity:1},{transform:'none',opacity:0}],{...o,delay:d,fill:'both'}).onfinish=()=>g.remove()}}
  busy=performance.now()+o.duration+end}
-function setMini(k){window.__zLayer=MAP[k];const src='mini/'+MAP[k]+'.jpg';if(!mi||mi.getAttribute('src')===src)return;mi.classList.add('sw');setTimeout(()=>{mi.src=src;mi.alt=CH[k].t+' 지도';mi.onload=()=>mi.classList.remove('sw')},200)}
+let mf=null,mcur=null;function setMini(k){const L=MAP[k],box=rp.querySelector('.mini');window.__zLayer=L;if(!box)return;const s={layer:L==='3d'||L==='sat'?'bcol':L,mode:L==='3d'||L==='sat'?L:'flat'};
+ if(mcur&&mcur.layer===s.layer&&mcur.mode===s.mode)return;mcur=s;
+ if(!mf){const U=new URLSearchParams(location.search),kk=U.get('k')||sessionStorage.getItem('zari-kind')||'cafe',q=new URLSearchParams({k:kk,l:s.layer,m:s.mode});if(U.get('lon')){q.set('lon',U.get('lon'));q.set('lat',U.get('lat'));q.set('a',U.get('a')||'')}
+  mf=document.createElement('iframe');mf.title='지도 미리보기';mf.tabIndex=-1;mf.setAttribute('aria-hidden','true');mf.src='mapgl.html?'+q;box.append(mf);
+  addEventListener('message',e=>{if(e.source===mf.contentWindow&&e.data&&e.data.zariMapReady)mf.contentWindow.postMessage({zariMap:mcur},'*')});return}
+ mf.contentWindow&&mf.contentWindow.postMessage({zariMap:s},'*')}
 function endActs(){const K=window.ZARI_CALC&&window.ZARI_CALC.KINDS,cur=new URLSearchParams(location.search),kd=cur.get('k')||sessionStorage.getItem('zari-kind')||'cafe',fit=CH.find(c=>c.t==='맞는 업종'),bt=CH.findIndex(c=>c.t==='더 좋은 자리');
  const NM={'카페':'cafe','커피':'cafe','치킨':'chicken','빵':'bakery','제과':'bakery','베이커리':'bakery','국수':'noodle','칼국수':'noodle','미용':'salon','분식':'snack','김밥':'snack','중국':'chinese','중식':'chinese','고기':'bbq','돼지':'bbq','한식':'bbq'};
  let alt=null,lab='';if(fit&&fit.lg)for(const r of fit.lg){const nm=String(r[0]).split(' · ')[0],key=Object.keys(NM).find(w=>nm.includes(w));if(key&&NM[key]!==kd){alt=NM[key];lab=nm;break}}
@@ -281,7 +285,7 @@ const Q=new URLSearchParams(location.search),KD=Q.get('k')||sessionStorage.getIt
 const start=()=>show(Math.min(N,+(Q.get('c')||1))-1,1),other=!!(LON&&LAT),dyn=Q.get('s')==='report'&&(other||KD!=='cafe');
 window.__zDyn=dyn;
 if(!dyn)start();else{const hd=document.querySelector('.sub>div:last-child'),old=CH.map(c=>c.t);
- document.querySelectorAll('.gl .mini').forEach(e=>e.style.display='none');if(other)document.querySelectorAll('.tx .ph').forEach(e=>e.style.display='none');
+ if(other)document.querySelectorAll('.tx .ph').forEach(e=>e.style.display='none');
  $('.tx small').textContent='리포트 만드는 중';$('.tx h3').textContent=(AD||'공릉로 232')+' 주변 가게와 매출 자료를 모으고 있어요.';$('.lgd').innerHTML='';say.textContent='';$('.nx').innerHTML='';
  const NM=(AD||'공릉로 232').replace(/[<&]/g,''),setHd=()=>{if(hd)hd.innerHTML=NM+'<br>'+(window.ZARI_CALC?window.ZARI_CALC.KINDS[KD].t:'')};setHd();tc.forEach(t=>{t.style.opacity='.3';t.className=''});
  const LD=(()=>{const n=165,cc=212/Math.sqrt(n+.5),rr=cc*.4,KC={bakery:'#FFFF00',snack:'#FF00FF',cafe:'#00FFFF',noodle:'#3A3A3A',chinese:'#FF0000',chicken:'#00FF00',bbq:'#FF5C8A',salon:'#B26BFF'}[KD]||'#00FFFF',
@@ -322,7 +326,7 @@ function open(k){k=k||window.__zLayer||'bcol';const U=new URLSearchParams(locati
 function mark(){el.querySelectorAll('[data-l]').forEach(s=>{const v=s.dataset.l,on=v===st.layer||v===st.mode;s.classList.toggle('on',on);s.setAttribute('aria-pressed',on)})}
 function set(k){if(k==='3d'||k==='sat')st.mode=st.mode===k?'flat':k;else st.layer=k;mark();fr&&fr.contentWindow&&fr.contentWindow.postMessage({zariMap:{layer:st.layer,mode:st.mode}},'*')}
 function close(){el.classList.remove('on');setTimeout(()=>el.style.display='none',250)}
-document.addEventListener('click',e=>{if(e.target.closest('[data-map],.gl .mini')){e.preventDefault();open()}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-map],.gl .mini')){e.preventDefault();open()}});document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest&&e.target.closest('.gl .mini'))open()});
 addEventListener('message',e=>{if(fr&&e.source===fr.contentWindow&&e.data&&e.data.zariMapClose&&el.classList.contains('on'))close()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&el&&el.classList.contains('on'))close()},true)}</script><script>{const KN=()=>new URLSearchParams(location.search).get('k')||sessionStorage.getItem('zari-kind')||'cafe';
 document.addEventListener('click',e=>{if(e.target.closest('.ok')){const t=document.querySelector('.tg.on');if(t)sessionStorage.setItem('zari-kind',t.dataset.k)}},true);
