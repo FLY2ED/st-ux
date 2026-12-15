@@ -1,13 +1,24 @@
 <!doctype html>
+<!--
+  ZARI · 서울 가게 자리 찾기
+  © 2026 박성재 (Park Seongjae). All rights reserved. 기획·디자인·코드: 박성재
+  UX미디어스튜디오(AI) A01 기말과제, 서울과학기술대학교 2026년 2학기
+  자료: 서울 열린데이터광장(생활인구·추정매출·상권) · 소상공인시장진흥공단 상가(상권)정보 · 지방행정 인허가 데이터 · 서울시 상가임대차 실태조사 2023 · 통계청 KOSIS 서비스업조사 · 지도 © OpenStreetMap 기여자(ODbL) · 위성 Esri World Imagery
+  자세한 출처: https://st.naldadev.com/zari/sources/
+  글꼴: Pretendard · Michroma · IBM Plex Sans KR · Geist Mono (SIL Open Font License 1.1)
+  라이브러리: React (MIT) · MapLibre GL JS (BSD-3-Clause) · Motion (MIT) · Vite (MIT)
+-->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ZARI · 서울 가게 자리 찾기, 상권 분석 무료</title>
 <meta name="description" content="서울에서 카페·식당 등 가게 차릴 자리를 찾을 때, 업종과 주소를 고르면 걸어서 5분 안의 같은 업종 가게 수, 매출, 생활인구, 공실, 창업 비용을 서울시 공공 데이터로 한 번에 보여 주는 무료 상권 분석 서비스예요.">
+<meta name="author" content="박성재">
+<meta name="copyright" content="© 2026 박성재">
 <link rel="canonical" href="https://st.naldadev.com/zari/">
 <meta name="robots" content="index,follow,max-image-preview:large">
-<meta name="theme-color" content="#0B0D11">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="./favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png">
@@ -25,10 +36,10 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="ZARI 서울에서 가게 차릴 자리 찾기">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://st.naldadev.com/zari/#site","url":"https://st.naldadev.com/zari/","name":"ZARI","alternateName":"자리","inLanguage":"ko-KR"},{"@type":"WebApplication","@id":"https://st.naldadev.com/zari/#app","name":"ZARI 서울 가게 자리 찾기","url":"https://st.naldadev.com/zari/","description":"서울에서 카페·식당 등 가게 차릴 자리를 찾을 때, 업종과 주소를 고르면 걸어서 5분 안의 같은 업종 가게 수, 매출, 생활인구, 공실, 창업 비용을 서울시 공공 데이터로 한 번에 보여 주는 무료 상권 분석 서비스예요.","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"image":"https://st.naldadev.com/zari/og.jpg","areaServed":{"@type":"City","name":"서울특별시"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://st.naldadev.com/zari/#site","url":"https://st.naldadev.com/zari/","name":"ZARI","alternateName":"자리","inLanguage":"ko-KR"},{"@type":"WebApplication","@id":"https://st.naldadev.com/zari/#app","name":"ZARI 서울 가게 자리 찾기","url":"https://st.naldadev.com/zari/","description":"서울에서 카페·식당 등 가게 차릴 자리를 찾을 때, 업종과 주소를 고르면 걸어서 5분 안의 같은 업종 가게 수, 매출, 생활인구, 공실, 창업 비용을 서울시 공공 데이터로 한 번에 보여 주는 무료 상권 분석 서비스예요.","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"ko-KR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"image":"https://st.naldadev.com/zari/og.jpg","areaServed":{"@type":"City","name":"서울특별시"},"author":{"@type":"Person","name":"박성재","alternateName":"Park Seongjae"},"copyrightHolder":{"@type":"Person","name":"박성재","alternateName":"Park Seongjae"},"copyrightYear":2026}]}</script>
 <script>document.documentElement.className+=" js"</script>
 <style>.js .pre>*{visibility:hidden}.pre{color:#ffffff8c;background:#0b0d11;margin:0;padding:48px;font:15px/1.7 system-ui,sans-serif;position:fixed;inset:0}.pre h1{color:#fff;margin:0 0 8px;font-size:20px}.pre a{color:#fff}</style>
-  <script type="module" crossorigin src="./assets/index-Bcz7Plbe.js"></script>
+  <script type="module" crossorigin src="./assets/index-lQdL7nWe.js"></script>
 </head>
 <body>
 <div id="root"><div class="pre"><h1>ZARI · 서울에서 가게 차릴 자리 찾기</h1><p>업종과 자리를 고르면, 걸어서 5분 안의 같은 업종 가게·매출·지나가는 사람·공실·드는 돈을 서울시 공공 데이터로 한 번에 보여 줘요.</p><p><a href="./sources/">데이터 출처</a></p><noscript><p>이 서비스는 자바스크립트를 켜야 쓸 수 있어요.</p></noscript></div></div>

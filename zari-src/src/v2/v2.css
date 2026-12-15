@@ -283,7 +283,7 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0}
 /* 자세히 */
 .more{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;background:var(--bg);scroll-snap-type:y proximity;animation:fade .5s var(--ease) both;z-index:5}
 .more .prog{position:fixed;left:0;right:0;top:0;height:3px;background:var(--blue);transform-origin:0 0;z-index:6}
-.more .vbar{position:fixed;left:32px;top:350px;width:4px;height:200px;background:#E3E5E9;zoom:var(--k);z-index:6}
+.more .vbar{position:fixed;left:32px;top:350px;width:4px;height:200px;background:var(--line);zoom:var(--k);z-index:6}
 .more .vbar i{display:block;width:4px;height:40px;background:var(--ink);transition:transform .2s}
 .more .back{position:fixed;left:72px;top:40px;z-index:6;font-size:28px;font-weight:500;color:var(--ink);zoom:var(--k)}
 .pg{zoom:var(--k);width:1440px;margin:0 auto}
@@ -512,7 +512,7 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0}
 .alt .rv{fill:var(--gray);opacity:.7}
 .alt .sp{fill:var(--bg);stroke:var(--or-mark);stroke-width:3}
 .alt .sp.hi{fill:var(--or-mark)}
-.alt .me{fill:var(--blue)}
+.alt svg .me{fill:var(--blue)}
 .alt text{font:400 20px var(--sans);fill:var(--mute)}
 .alt text .b{fill:var(--blue)}.alt text .o{fill:var(--or-text)}.alt text .g{fill:var(--mute)}
 .alt ol{position:absolute;left:60px;width:620px;margin:0;padding:0;list-style:none}
@@ -522,15 +522,15 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0}
 .alt li b{position:absolute;right:0;font-weight:500}
 .alt li .bd{position:absolute;left:-28px;top:19px;width:12px;height:12px;border-radius:50%;background:var(--or-mark)}
 .alt li.me .bd{background:var(--blue)}
-.alt li.me span{color:var(--blue)}
+.alt li.me span{color:#6F8FFF}
 .alt li{opacity:0;transform:translateY(14px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
 .seen .alt li{opacity:1;transform:none;transition-delay:calc(.5s + var(--j) * 70ms)}
-.alt .sp,.alt .rv,.alt .me,.alt .ring100{transform-box:fill-box;transform-origin:center;transform:scale(0);transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
-.seen .alt .ring100,.seen .alt .rv,.seen .alt .me{transform:none}
+.alt .sp,.alt .rv,.alt svg .me,.alt .ring100{transform-box:fill-box;transform-origin:center;transform:scale(0);transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+.seen .alt .ring100,.seen .alt .rv,.seen .alt svg .me{transform:none}
 .seen .alt .sp{transform:none;transition-delay:calc(.2s + var(--j) * 50ms)}
 .lens:not(.free):hover .look{opacity:.75}
 .lens .look{text-shadow:0 0 6px rgba(20,24,36,.9),0 0 2px rgba(20,24,36,.9)}
-@media (prefers-reduced-motion: reduce){.alt li,.alt .sp,.alt .rv,.alt .me,.alt .ring100{transition:none!important;opacity:1!important;transform:none!important}}
+@media (prefers-reduced-motion: reduce){.alt li,.alt .sp,.alt .rv,.alt svg .me,.alt .ring100{transition:none!important;opacity:1!important;transform:none!important}}
 
 /* 원형 흐름: 업종 사진 원 → 자리 사진 원 → 리포트 지도 원 */
 .pk{position:absolute;left:0;top:0;width:1440px;height:900px;z-index:0;--EI:cubic-bezier(.65,0,.35,1);--SP:cubic-bezier(.34,1.5,.64,1);user-select:none}
@@ -594,11 +594,14 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0}
 .pk-about li+li::before{content:"→  " counter(s) " "}
 .pk-hint{position:absolute;right:calc(44px - var(--ex,0px));bottom:calc(50px - var(--ey,0px));margin:0;font-size:13px;color:var(--mute)}
 /* 자리: 업종 사진 원이 어두운 화면 전체로 커진다 */
-.pk-c2{position:absolute;inset:0;z-index:10;background:var(--ink);box-shadow:0 0 0 calc(var(--ex,0px) + var(--ey,0px) + 40px) var(--ink);color:var(--bg);clip-path:circle(240px at 560px 450px);opacity:0;pointer-events:none;transition:clip-path .9s var(--EI),opacity 0s .9s}
-.s2 .pk-c2{clip-path:circle(1700px at 560px 450px);opacity:1;pointer-events:auto;transition:clip-path .9s var(--EI),opacity 0s}
-.pk-bg{position:absolute;left:320px;top:210px;width:480px;height:480px;border-radius:50%;background:50% 50%/118% no-repeat;transform:scale(1.025);transition:transform .9s var(--EI),opacity .9s var(--EI)}
-.s2 .pk-bg{transform:scale(6.4);opacity:.08}
-.pk-pc{position:absolute;transform:translate(var(--tx),var(--ty)) scale(.15);opacity:0;transition:transform .55s var(--EI),opacity .4s}
+.pk-c2{position:absolute;inset:0;z-index:10;color:var(--bg);opacity:0;pointer-events:none;will-change:opacity;transition:opacity 0s .9s}
+.s2 .pk-c2{opacity:1;pointer-events:auto;transition:opacity 0s}
+/* 검은 원이 업종 사진 원 자리에서 화면 전체로 커진다. clip-path 대신 transform만 움직여 매 프레임 다시 그리지 않는다 */
+.pk-c2::before{content:'';position:absolute;left:320px;top:210px;width:480px;height:480px;border-radius:50%;background:#000;will-change:transform;transition:transform .9s var(--EI)}
+.s2 .pk-c2::before{transform:scale(7.1);transition:transform .85s cubic-bezier(.3,.7,.1,1)}
+.pk-bg{position:absolute;left:320px;top:210px;width:480px;height:480px;border-radius:50%;background:50% 50%/118% no-repeat;transform:scale(1.025);will-change:transform,opacity;transition:transform .9s var(--EI),opacity .9s var(--EI)}
+.s2 .pk-bg{transform:scale(6.4);opacity:.08;transition:transform .85s cubic-bezier(.3,.7,.1,1),opacity .7s ease-out}
+.pk-pc{position:absolute;transform:translate(var(--tx),var(--ty)) scale(.15);opacity:0;will-change:transform,opacity;transition:transform .55s var(--EI),opacity .4s}
 .s2 .pk-pc{transform:none;opacity:1;transition:transform .8s var(--SP) var(--d),opacity .5s ease var(--d)}
 .pk-pc .ph{width:100%;height:100%;border-radius:50%;background:center/cover;cursor:pointer;transition:transform .4s var(--ease),opacity .4s,filter .4s}
 .pk-pc .lb{position:absolute;left:50%;top:calc(100% + 12px);transform:translateX(-50%);text-align:center;white-space:nowrap;pointer-events:none}
@@ -609,12 +612,12 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0}
 .pk-c2.hv .pk-pc.hv .ph{opacity:1;filter:none}
 .pk-c2.hv .pk-pc.hv .pv{opacity:1}
 .pk-c2.picked .pk-pc,.pk-c2.picked .pk-t2,.pk-c2.picked .pk-chip{opacity:0!important;pointer-events:none;transition:opacity .35s!important}
-.pk-chip{position:absolute;left:44px;top:84px;display:flex;align-items:center;gap:10px;font-size:14px;color:inherit;text-align:left;opacity:0;transition:opacity .4s .6s}
-.s2 .pk-chip{opacity:1}
+.pk-chip{position:absolute;left:44px;top:84px;display:flex;align-items:center;gap:10px;font-size:14px;color:inherit;text-align:left;opacity:0;transition:opacity .25s}
+.s2 .pk-chip{opacity:1;transition:opacity .4s .6s}
 .pk-chip i{width:40px;height:40px;border-radius:50%;background:#3A4152 center/cover;display:block}
 .pk-chip b{display:block;font-weight:600}.pk-chip em{font-style:normal;color:var(--gray);font-size:12px}
 .pk-t2{position:absolute;left:900px;top:250px;width:460px;opacity:0;transform:translateY(14px);transition:opacity .3s,transform .3s}
-.s2 .pk-t2{opacity:1;transform:none;transition:opacity .5s .55s,transform .6s var(--ease) .55s}
+.s2 .pk-t2{opacity:1;transform:none;transition:opacity .5s .4s,transform .6s var(--ease) .4s}
 .pk-t2 h3{margin:10px 0 30px;font-size:52px;line-height:1.22;font-weight:600;word-break:keep-all}
 .pk-t2 h3>span{display:inline-block}
 .pk-t2 ul{margin:0;padding:0}
@@ -811,7 +814,7 @@ input{font:inherit;color:inherit;background:none;border:0;outline:0;padding:0}
 }
 
 /* 자세히: 걸어서 5분 안 가게 목록 펼치기. 펼치면 그림 칸 안에서만 스크롤되고, 위아래 끝은 흐려진다 */
-.near li.etc button{font:inherit;color:var(--ink);padding:6px 14px;margin-left:-14px;border-radius:999px;background:#ECEEF1;transition:background .2s}
+.near li.etc button{font:inherit;color:var(--ink);padding:6px 14px;margin-left:-14px;border-radius:999px;background:#1C1E23;transition:background .2s}
 .near li.etc button:hover{background-color:var(--ringc)}
 .near.open{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;
   -webkit-mask-image:linear-gradient(transparent 172px,#000 196px,#000 calc(100% - 70px),transparent);mask-image:linear-gradient(transparent 172px,#000 196px,#000 calc(100% - 70px),transparent)}
@@ -975,14 +978,13 @@ html[data-intro=out] .v2 .isl-bar>*{animation:inFade .4s .65s both}
 .pk-pill .key{border-left-color:rgba(255,255,255,.22)}
 .pk-pill .key i{background:var(--kc)}
 .pk-kc .ph,.pk-kc .ph.none{background-color:#111}
-.pk-c2{background:#000;box-shadow:0 0 0 calc(var(--ex,0px) + var(--ey,0px) + 40px) #000}
 .pk-t2 h3>span:first-child{color:var(--kc)}
 .pk-chip b{color:var(--kc)}
 
 .pk-fly.blank{background:#111}
 
 /* 리포트도 검정 바탕 + 업종 원색: 색 토큰을 .read 안에서 뒤집어 그림·차트가 같이 바뀐다 */
-.read{--bg:#000;--ink:#F2F3F5;--line:#2A2D33;--mute:#9AA0AA;--gray:#7A808B;--or-text:#FF8A3D;--ringc:#2A2D33;background:#000}
+.read,.more{--bg:#000;--ink:#F2F3F5;--line:#2A2D33;--mute:#9AA0AA;--gray:#7A808B;--blue:#1E50FF;--blue-map:#1E50FF;--or:#FF6A00;--or-mark:#FF6A00;--or-text:#FF6A00;--ringc:#2A2D33;background:#000;color:var(--ink)}
 .para b.k{color:var(--kc)}
 .para .bud{background:#1C1E22;box-shadow:inset 0 -2px 0 rgba(255,255,255,.18)}
 .para .bud:hover,.para .bud.on{background-color:#2A2D33}
@@ -1014,5 +1016,5 @@ html[data-intro=out] .v2 .isl-bar>*{animation:inFade .4s .65s both}
 .pk-pc .lb strong{color:var(--kc);font-weight:600}
 .pk-pc .lb u{text-decoration:none;color:var(--or)}
 .s2 .pk-c2 .pk-bg{opacity:0}
-/* 리포트: 1440×900 판 밖(창이 판보다 길거나 넓을 때 위아래·양옆)도 검게 */
-html[data-step=read],html[data-step=read] body{background:#000}
+/* 1440×900 판 밖(창이 판보다 길거나 넓을 때 위아래·양옆)은 단계와 상관없이 늘 검게 (화면 바뀌는 사이에도 밝은 바탕이 비치지 않게) */
+html:has(.v2),html:has(.v2) body,html[data-step],html[data-step] body{background:#000;color-scheme:dark}

@@ -155,7 +155,7 @@ function bcColor(fk, ids = [], budget) {
 // 둥근 렌즈(v2) 건물 색: 다른 건물은 땅보다 한 단계 밝은 남색 회색, 가게는 그보다 밝게
 // 문장(fk)이나 층에 따라 밝힐 것만 밝히고, 유동인구·공고 층에선 모두 낮춘다
 // 리포트가 검은 바탕이라 다른 건물·길은 푸른 기 없는 회색으로. 파랑은 내 자리에만
-const BD = { tgt: '#4170F5', cafe: '#F7F7F7', far: '#6E6E6E', all: '#F7F7F7', empty: '#FF7A26', shop: '#55575B', none: '#26272A' }
+const BD = { tgt: '#1E50FF', cafe: '#F7F7F7', far: '#6E6E6E', all: '#F7F7F7', empty: '#FF8A00', shop: '#55575B', none: '#26272A' }
 // off: 리포트가 아직 가려져 있을 때 · 내 자리만 파랗고 나머지는 빈 건물 색 (드러나면 여기서부터 번져 칠한다)
 const OFF = ['case', KEYX.tgt, BD.tgt, BD.none]
 function bareColor(fk, layer, budget, off) {
@@ -170,8 +170,8 @@ function bareColor(fk, layer, budget, off) {
     ['all', KEYX.cafe, ['<=', ['coalesce', ['get', 'dist'], 9999], 300]], cafeOn ? (all ? BD.all : BD.cafe) : BD.far,
     KEYX.cafe, all ? BD.all : BD.far,
     // 공실은 늘 밝은 주황. 예산 밖이면 같은 계열로 조금만 낮춘다
-    ['all', KEYX.empty, over], emptyOn ? '#DD6D28' : '#824A2C',
-    KEYX.empty, emptyOn ? BD.empty : '#824A2C',
+    ['all', KEYX.empty, over], emptyOn ? '#E87400' : '#5C2600',
+    KEYX.empty, emptyOn ? BD.empty : '#5C2600',
     KEYX.shop, all ? BD.all : BD.shop, BD.none]
 }
 export const BC_KEYS = [['cafe', '카페'], ['empty', '공실'], ['shop', '다른 가게'], ['tgt', '내 자리']]

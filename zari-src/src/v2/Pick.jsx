@@ -73,6 +73,8 @@ export default function Pick({ open, picked, gone, active, what, boot, onKind, o
   const [cats, setCats] = useState([])
   const [cmp, setCmp] = useState(null)
   useEffect(() => { loadCats().then(c => setCats(c || [])); loadCmp().then(setCmp) }, [])
+  // 자리 사진 셋은 업종 화면에 있을 때 미리 받아 풀어 둔다 (넘어가는 순간 사진을 푸느라 멈칫하지 않게)
+  useEffect(() => { SPOTS.forEach(s => { const im = new Image(); im.src = s.img; im.decode?.().catch(() => {}) }) }, [])
   const [q, setQ] = useState('')
   const list = useMemo(() => (q.trim() ? findCat(q, cats).map(h => kindOf(h.label) || { t: h.label, cat: h.label, img: null }) : KINDS), [q, cats])
   const [cur, setCur] = useState(() => Math.max(0, KINDS.findIndex(k => k.cat === what.cat)))
@@ -196,7 +198,7 @@ export default function Pick({ open, picked, gone, active, what, boot, onKind, o
           const [x, y, w] = LAY[i]
           return (
             <div key={s.key} className={'pk-pc' + (hv === i ? ' hv' : '')} data-label={s.label}
-              style={{ left: x - w / 2, top: y - w / 2, width: w, height: w, '--tx': 560 - x + 'px', '--ty': 450 - y + 'px', '--d': .35 + i * .09 + 's' }}>
+              style={{ left: x - w / 2, top: y - w / 2, width: w, height: w, '--tx': 560 - x + 'px', '--ty': 450 - y + 'px', '--d': .22 + i * .08 + 's' }}>
               {r && <SpotRing d={w} same={r[0]} vac={r[1]} />}
               <div className="ph" style={{ backgroundImage: 'url(' + s.img + ')' }} {...hover(i)} onClick={e => spot(s, e.currentTarget)} />
               <div className="lb"><b>{s.label}</b><span>{s.sub}</span>{r && <em><strong>{W} {r[0]}곳</strong><u>공실 {r[1]}곳</u></em>}</div>
