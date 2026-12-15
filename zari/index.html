@@ -282,12 +282,20 @@ const start=()=>show(Math.min(N,+(Q.get('c')||1))-1,1),other=!!(LON&&LAT),dyn=Q.
 window.__zDyn=dyn;
 if(!dyn)start();else{const hd=document.querySelector('.sub>div:last-child'),old=CH.map(c=>c.t);
  document.querySelectorAll('.gl .mini').forEach(e=>e.style.display='none');if(other)document.querySelectorAll('.tx .ph').forEach(e=>e.style.display='none');
- $('.tx small').textContent='리포트 만드는 중';$('.tx h3').textContent=(AD||'공릉로 232')+' 주변 가게와 매출 자료를 모으고 있어요.';$('.lgd').innerHTML='';sv.innerHTML='';say.textContent='';$('.nx').innerHTML='';
- const go=()=>window.ZARI_CALC.build({lon:LON||127.07655,lat:LAT||37.62994,address:AD||'서울 노원구 공릉로 232'},KD).then(r=>{CH=r.CH;N=CH.length;
-  tc.forEach((t,j)=>{if(CH[j]&&t.textContent.trim()===old[j])t.textContent=CH[j].t});
-  if(hd)hd.innerHTML=(AD||'공릉로 232').replace(/[<&]/g,'')+'<br>'+window.ZARI_CALC.KINDS[KD].t;start()})
-  .catch(e=>{$('.tx h3').textContent='이 자리는 리포트를 만들 수 없어요. 서울 안 주소인지 확인해 주세요.';$('.nx').innerHTML='<a href="?s=place">다른 자리 고르기</a>'});
- if(window.ZARI_CALC)go();else{const s=document.createElement('script');s.src='zari-calc.js';s.onload=go;s.onerror=()=>{$('.tx h3').textContent='계산 파일을 불러오지 못했어요. 새로고침해 주세요.'};document.head.append(s)}}}}</script><script>{const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ $('.tx small').textContent='리포트 만드는 중';$('.tx h3').textContent=(AD||'공릉로 232')+' 주변 가게와 매출 자료를 모으고 있어요.';$('.lgd').innerHTML='';say.textContent='';$('.nx').innerHTML='';
+ const NM=(AD||'공릉로 232').replace(/[<&]/g,''),setHd=()=>{if(hd)hd.innerHTML=NM+'<br>'+(window.ZARI_CALC?window.ZARI_CALC.KINDS[KD].t:'')};setHd();tc.forEach(t=>{t.style.opacity='.3';t.className=''});
+ const LD=(()=>{const n=165,cc=212/Math.sqrt(n+.5),rr=cc*.4,KC={bakery:'#FFFF00',snack:'#FF00FF',cafe:'#00FFFF',noodle:'#3A3A3A',chinese:'#FF0000',chicken:'#00FF00',bbq:'#FF5C8A',salon:'#B26BFF'}[KD]||'#00FFFF',
+  RMx=matchMedia('(prefers-reduced-motion:reduce)').matches,ST=['주변 가게를 모으고 있어요','매출 자료를 맞춰 보고 있어요','지나가는 사람을 세고 있어요','리포트를 정리하고 있어요'];
+  sv.innerHTML=Array.from({length:n},(_,j)=>{const a=j*2.39996,d=cc*Math.sqrt(j+.5);return '<circle cx="'+(d*Math.cos(a)).toFixed(1)+'" cy="'+(d*Math.sin(a)).toFixed(1)+'" r="'+rr.toFixed(1)+'" fill="#D6D6D6"/>'}).join('');
+  const C=[...sv.querySelectorAll('circle')],D=C.map((_,j)=>cc*Math.sqrt(j+.5)),t0=performance.now();let raf=0;
+  const f=now=>{const t=now-t0;say.textContent=ST[Math.min(3,Math.floor(t/1400))];if(!RMx)C.forEach((c,j)=>{const pk=Math.max(0,Math.cos(D[j]/34-t/170));c.setAttribute('r',(rr*(.35+.75*pk)).toFixed(1));c.setAttribute('fill',pk>.92?KC:'#D6D6D6')});raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f);
+  return {end(){cancelAnimationFrame(raf);C.forEach(c=>{c.setAttribute('r',rr.toFixed(1));c.setAttribute('fill','#D6D6D6')})}}})();
+ const fail=m=>{LD.end();sv.innerHTML='';say.textContent='';tc.forEach(t=>t.style.opacity='');$('.tx small').textContent='리포트를 만들지 못했어요';$('.tx h3').textContent=m;$('.nx').innerHTML='<a href="?s=place">다른 자리 고르기</a>'};
+ const go=()=>{setHd();Promise.all([window.ZARI_CALC.build({lon:LON||127.07655,lat:LAT||37.62994,address:AD||'서울 노원구 공릉로 232'},KD),new Promise(r=>setTimeout(r,1600))]).then(([r])=>{CH=r.CH;N=CH.length;
+  tc.forEach((t,j)=>{t.style.opacity='';if(CH[j]&&t.textContent.trim()===old[j])t.textContent=CH[j].t});
+  LD.end();show(Math.min(N,+(Q.get('c')||1))-1)})
+  .catch(e=>fail('이 자리는 리포트를 만들 수 없어요. 서울 안 주소인지 확인해 주세요.'))};
+ if(window.ZARI_CALC)go();else{const s=document.createElement('script');s.src='zari-calc.js';s.onload=go;s.onerror=()=>fail('계산 파일을 불러오지 못했어요. 새로고침해 주세요.');document.head.append(s)}}}}</script><script>{const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 document.addEventListener('click',e=>{const a=e.target.closest('.ok,.skip,[data-x="place"]');if(!a||!document.querySelector('.q.on'))return;
  const save=()=>{const B=(document.querySelector('.burst')||{}).__L||[],D=B.filter(d=>d.on&&d.z<.2&&d.X>0&&d.Y>0&&d.X<innerWidth&&d.Y<innerHeight).map(d=>[d.X,d.Y,4,d.c]);
  if(D.length)sessionStorage.setItem('zari-fly',JSON.stringify({t:Date.now(),D}))};
